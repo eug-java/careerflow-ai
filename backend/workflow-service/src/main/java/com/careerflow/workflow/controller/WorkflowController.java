@@ -10,8 +10,8 @@ import com.careerflow.workflow.dto.StartWorkflowResponse;
 import com.careerflow.workflow.dto.WorkflowListItem;
 import com.careerflow.workflow.dto.WorkflowStatus;
 import com.careerflow.workflow.service.WorkflowStatusService;
-import io.camunda.zeebe.client.ZeebeClient;
-import io.camunda.zeebe.client.api.response.ProcessInstanceEvent;
+import io.camunda.client.CamundaClient;
+import io.camunda.client.api.response.ProcessInstanceEvent;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -26,18 +26,18 @@ import java.util.UUID;
 @RequestMapping("/api/v1/workflows")
 public class WorkflowController {
     private static final String DOCUMENT_GENERATION_PROCESS_ID = "document-generation-process";
-    private final ZeebeClient zeebeClient;
+    private final CamundaClient camundaClient;
     private final WorkflowStatusService workflowStatusService;
     private final ProfileClient profileClient;
     private final JobClient jobClient;
 
     public WorkflowController(
-            ZeebeClient zeebeClient,
+            CamundaClient camundaClient,
             WorkflowStatusService workflowStatusService,
             ProfileClient profileClient,
             JobClient jobClient
     ) {
-        this.zeebeClient = zeebeClient;
+        this.camundaClient = camundaClient;
         this.workflowStatusService = workflowStatusService;
         this.profileClient = profileClient;
         this.jobClient = jobClient;
@@ -69,7 +69,7 @@ public class WorkflowController {
     ) {
         assertResourcesAccessible(request);
 
-        ProcessInstanceEvent event = zeebeClient.newCreateInstanceCommand()
+        ProcessInstanceEvent event = camundaClient.newCreateInstanceCommand()
                 .bpmnProcessId(DOCUMENT_GENERATION_PROCESS_ID)
                 .latestVersion()
                 .variables(Map.of(

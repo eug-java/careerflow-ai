@@ -126,16 +126,19 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
 
   zeebe:
-    image: camunda/zeebe:8.6.8
+    image: camunda/camunda:8.10.14
     container_name: careerflow-zeebe
     ports:
       - "26500:26500"
       - "9600:9600"
+      - "8088:8080"
     environment:
-      ZEEBE_BROKER_GATEWAY_SECURITY_AUTHENTICATION_MODE: none
-      ZEEBE_BROKER_GATEWAY_ENABLE: "true"
+      JAVA_TOOL_OPTIONS: "-Xms512m -Xmx1g"
+      CAMUNDA_SECURITY_AUTHENTICATION_UNPROTECTEDAPI: "true"
+      CAMUNDA_DATA_SECONDARYSTORAGE_TYPE: none
+      SPRING_PROFILES_ACTIVE: broker,standalone
       ZEEBE_BROKER_NETWORK_HOST: 0.0.0.0
-      ZEEBE_BROKER_GATEWAY_NETWORK_HOST: 0.0.0.0
+    mem_limit: 1536m
 
   prometheus:
     image: prom/prometheus:v3.11.3

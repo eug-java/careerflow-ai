@@ -5,7 +5,7 @@
 
 package com.careerflow.workflow.config;
 
-import io.camunda.zeebe.client.ZeebeClient;
+import io.camunda.client.CamundaClient;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,10 +18,10 @@ public class BpmnDeployment {
     private static final Logger log =
             LoggerFactory.getLogger(BpmnDeployment.class);
 
-    private final ZeebeClient zeebeClient;
+    private final CamundaClient camundaClient;
 
-    public BpmnDeployment(ZeebeClient zeebeClient) {
-        this.zeebeClient = zeebeClient;
+    public BpmnDeployment(CamundaClient camundaClient) {
+        this.camundaClient = camundaClient;
     }
 
     @PostConstruct
@@ -38,7 +38,7 @@ public class BpmnDeployment {
                             ).getInputStream()
             ) {
 
-                zeebeClient.newDeployResourceCommand()
+                camundaClient.newDeployResourceCommand()
                         .addResourceStream(
                                 inputStream,
                                 "document-generation-process.bpmn"

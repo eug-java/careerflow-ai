@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: profile-service
+  jackson:
+    # Keep Boot 3 / Jackson 2 request semantics: missing primitive fields stay at Java defaults.
+    use-jackson2-defaults: true
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/careerflow_profile}

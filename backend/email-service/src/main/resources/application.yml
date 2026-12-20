@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: email-service
+  jackson:
+    use-jackson2-defaults: true
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5438/careerflow_email}

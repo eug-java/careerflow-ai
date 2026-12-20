@@ -189,7 +189,7 @@ services:
       retries: 10
 
   zeebe:
-    image: camunda/zeebe:8.6.8
+    image: camunda/camunda:8.10.14
     container_name: careerflow-zeebe
     restart: unless-stopped
     networks:
@@ -197,8 +197,21 @@ services:
     ports:
       - "26500:26500"
       - "9600:9600"
+      - "8088:8080"
     environment:
-      ZEEBE_BROKER_GATEWAY_SECURITY_ENABLED: "false"
+      JAVA_TOOL_OPTIONS: "-Xms512m -Xmx1g"
+      CAMUNDA_SECURITY_AUTHENTICATION_UNPROTECTEDAPI: "true"
+      # Engine-only mode, matching the previous Zeebe broker. Operate and search APIs need secondary storage.
+      CAMUNDA_DATA_SECONDARYSTORAGE_TYPE: none
+      SPRING_PROFILES_ACTIVE: broker,standalone
+      ZEEBE_BROKER_NETWORK_HOST: 0.0.0.0
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9600'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
 
   # ── Observability (optional but included) ──────────────────────────────────
 
@@ -390,6 +403,7 @@ services:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       AI_GENERATION_SERVICE_URL: http://ai-generation-service:8084
       ZEEBE_GRPC_ADDRESS: http://zeebe:26500
+      CAMUNDA_REST_ADDRESS: http://zeebe:8080
     depends_on:
       workflow-postgres:
         condition: service_healthy

@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: matching-service
+  jackson:
+    use-jackson2-defaults: true
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/careerflow_matching}

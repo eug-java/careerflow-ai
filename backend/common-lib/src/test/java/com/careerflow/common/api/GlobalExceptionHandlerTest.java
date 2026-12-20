@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -56,6 +57,17 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.status()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(response.message()).isEqualTo("Bad input");
+    }
+
+    @Test
+    void handleUnreadableReturns400Payload() {
+        ApiErrorResponse response = handler.handleUnreadable(
+                mock(HttpMessageNotReadableException.class),
+                request
+        );
+
+        assertThat(response.status()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(response.message()).isEqualTo("Malformed request body");
     }
 
     @Test

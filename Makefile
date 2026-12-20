@@ -1,4 +1,5 @@
-JAVA_HOME ?= /usr/lib/jvm/java-21-openjdk-amd64
+# Prefer a local JDK 25 install; fall back to the current JAVA_HOME when that path is absent.
+JAVA_HOME ?= $(firstword $(wildcard /usr/lib/jvm/java-25-openjdk-amd64) $(JAVA_HOME) /usr/lib/jvm/java-21-openjdk-amd64)
 export JAVA_HOME
 
 COMPOSE_FULL = docker compose -f compose.yaml

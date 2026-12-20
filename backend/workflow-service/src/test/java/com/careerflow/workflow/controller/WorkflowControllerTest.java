@@ -33,7 +33,7 @@ import static org.mockito.Mockito.when;
 class WorkflowControllerTest {
 
     @Mock
-    private io.camunda.zeebe.client.ZeebeClient zeebeClient;
+    private io.camunda.client.CamundaClient camundaClient;
 
     @Mock
     private WorkflowStatusService workflowStatusService;
