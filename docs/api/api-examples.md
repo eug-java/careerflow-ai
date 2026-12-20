@@ -572,12 +572,12 @@ docker exec -it careerflow-kafka /opt/kafka/bin/kafka-console-consumer.sh \
 
 ---
 
-# 10. MinIO
+# 10. LocalStack S3
 
-## Open Console
+## Health
 
 ```text
-http://localhost:9001
+http://localhost:4566/_localstack/health
 ```
 
 ## Default Bucket

@@ -3,16 +3,16 @@
 
 ## Requirements
 
-- Java 21
+- Java 25
 - Maven 3.9+
 - Docker (required for Testcontainers integration tests and local infra)
-- Node.js 22+
+- Node.js 24+
 - npm
 - OpenAI API key (save per user in **AI Settings**, or optional platform fallback via `OPENAI_API_KEY`)
 
 ## Quick Start
 
-**Portfolio / full demo (recommended):** one Docker command — UI, gateway, all microservices, Kafka, MinIO, Zeebe, observability:
+**Portfolio / full demo (recommended):** one Docker command — UI, gateway, all microservices, Kafka, LocalStack S3, Camunda 8.10, observability:
 
 ```bash
 make up
@@ -63,7 +63,8 @@ Host Postgres ports apply to **`make infra-up`** (`docker-compose.yml`) and loca
 | ai-generation-postgres | 5439 |
 | Kafka | 9092 |
 | LocalStack (S3) | 4566 |
-| Zeebe | 26500 |
+| Camunda gateway | 26500 |
+| Camunda REST | 8088 |
 | Prometheus | 9090 |
 | Grafana | 3001 |
 

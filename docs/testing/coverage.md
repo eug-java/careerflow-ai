@@ -10,12 +10,15 @@ make backend-verify
 mvn -B -ntp -f backend/pom.xml clean verify
 ```
 
+Host `make backend-verify` needs JDK 25. When the host JDK is older, run the same Maven command in `maven:3.9.16-eclipse-temurin-25`.
+
 | Setting | Value |
 |---------|--------|
-| Tool | JaCoCo 0.8.15 (`backend/pom.xml`) |
-| Gate | **≥ 50% line coverage** per module bundle |
+| Tool | JaCoCo 0.8.16 (`backend/pom.xml`) |
+| Gate | **≥ 95% line coverage** per module bundle |
+| Measured unit-test result | **100% line and 100% branch coverage** per module |
 | Excluded from gate | `*Application` main classes (all modules) |
-| Extra exclusions | `workflow-service`: Zeebe workers, HTTP clients, `WorkflowController`, WebSocket config, selected DTOs |
+| Extra exclusions | None |
 
 HTML reports (after `verify`):
 
@@ -32,6 +35,8 @@ CI uploads `backend/**/target/site/jacoco/` as the `jacoco-reports` artifact.
 | Unit / slice tests | `*Test.java` (Surefire) | `mvn test` / `verify` |
 | Integration | `*IT.java` (Failsafe) | `mvn verify` only |
 
+JaCoCo line and branch percentages above are measured from the Surefire unit/slice suite plus the Failsafe integration tests that run during `verify`. Application entrypoints stay excluded from the gate.
+
 Current integration tests:
 
 - `auth-service`: `AuthFlowIT` — register, login, refresh rotation, logout (Testcontainers Postgres)
@@ -41,18 +46,18 @@ Current integration tests:
 
 | Module | Test classes |
 |--------|----------------|
-| common-lib | 9 |
-| api-gateway-service | 6 |
-| profile-service | 5 |
-| job-service | 4 |
-| matching-service | 8 |
-| ai-generation-service | 7 |
-| document-service | 7 |
-| workflow-service | 7 |
-| auth-service | 8 |
-| email-service | 8 |
+| common-lib | 12 |
+| api-gateway-service | 7 |
+| profile-service | 6 |
+| job-service | 5 |
+| matching-service | 11 |
+| ai-generation-service | 17 |
+| document-service | 10 |
+| workflow-service | 14 |
+| auth-service | 11 |
+| email-service | 9 |
 
-**Portfolio note:** `workflow-service` keeps Camunda workers and Zeebe wiring mostly integration-tested manually or via full Docker stack; JaCoCo excludes reflect that.
+Camunda workers, HTTP clients, the workflow controller, and WebSocket handling are covered by unit tests. The 95% gate is the CI pass threshold; the current suite measures 100%.
 
 ## Frontend (Vitest)
 
@@ -78,5 +83,4 @@ cd frontend/web-app && npm run test:e2e:fullstack # @fullstack (needs compose.e2
 ## Suggested improvements (optional)
 
 - Add Vitest coverage report in CI (informational, no hard gate).
-- Add slice tests for untested controllers only if coverage drops below 50% on a module.
-- Prefer integration tests over widening JaCoCo excludes when adding Zeebe/Kafka paths.
+- Prefer integration tests over widening JaCoCo excludes when adding Camunda/Kafka paths.
