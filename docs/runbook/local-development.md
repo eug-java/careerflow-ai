@@ -49,6 +49,8 @@ Each user saves their OpenAI API key in the app under **Settings → AI Settings
 
 ## Infrastructure Ports
 
+Host Postgres ports apply to **`make infra-up`** (`docker-compose.yml`) and local JVM dev. The full Docker stack (`make up` / `compose.yaml`) keeps databases on the internal network only so ports **5432–5439** are not bound on the host.
+
 | Service | Port |
 |---------|------|
 | profile-postgres | 5432 |
@@ -136,6 +138,16 @@ ws://localhost:8080/ws/workflows/status?processInstanceKey=123&token=ACCESS_TOKE
 ```
 
 ## Troubleshooting
+
+### `Bind for 0.0.0.0:5437 failed: port is already allocated`
+
+Another stack is using the DB ports (often a previous `make infra-up` or half-finished `make up`). Stop everything and retry:
+
+```bash
+make up-fresh
+```
+
+Or manually: `make down && make infra-down`, then `make up`.
 
 ### CORS error
 

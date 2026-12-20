@@ -137,6 +137,7 @@ One command — full stack (Postgres ×8, Kafka, MinIO, Zeebe, 9 backend service
 ```bash
 make up
 # first run: image build can take several minutes
+# if a host port is already in use (e.g. 5437): make up-fresh
 ```
 
 | URL | What |

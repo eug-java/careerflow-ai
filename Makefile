@@ -3,11 +3,12 @@ export JAVA_HOME
 
 COMPOSE_FULL = docker compose -f compose.yaml
 
-.PHONY: help up down infra-up infra-down backend-verify frontend-install frontend-test frontend-build docker-build compose-validate
+.PHONY: help up up-fresh down infra-up infra-down backend-verify frontend-install frontend-test frontend-build docker-build compose-validate
 
 help:
 	@echo "CareerFlow AI developer commands"
 	@echo "  make up                Build and start the FULL stack (compose.yaml)"
+	@echo "  make up-fresh          Stop full + infra stacks, then make up (frees host ports)"
 	@echo "  make down              Stop the full stack"
 	@echo "  make infra-up          Start infrastructure only (docker-compose.yml)"
 	@echo "  make infra-down        Stop infrastructure only"
@@ -21,6 +22,9 @@ help:
 up:
 	@test -f .env || cp .env.example .env
 	$(COMPOSE_FULL) up -d --build
+
+up-fresh: down infra-down
+	@$(MAKE) up
 
 down:
 	$(COMPOSE_FULL) down

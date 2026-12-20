@@ -42,6 +42,9 @@ x-localstack-image: &localstack-image localstack/localstack:3.8
 
 services:
   # ── Data stores ──────────────────────────────────────────────────────────
+  # Postgres/Kafka are not published to the host in this file (avoids clashes with
+  # make infra-up / local Postgres on 5432–5439). Services reach DBs on the
+  # careerflow network. For host port access use docker-compose.yml (make infra-up).
 
   profile-postgres:
     <<: *postgres-defaults
@@ -49,8 +52,6 @@ services:
     environment:
       <<: *postgres-env
       POSTGRES_DB: careerflow_profile
-    ports:
-      - "5432:5432"
     volumes:
       - profile-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -63,8 +64,6 @@ services:
     environment:
       <<: *postgres-env
       POSTGRES_DB: careerflow_job
-    ports:
-      - "5433:5432"
     volumes:
       - job-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -77,8 +76,6 @@ services:
     environment:
       <<: *postgres-env
       POSTGRES_DB: careerflow_matching
-    ports:
-      - "5434:5432"
     volumes:
       - matching-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -91,8 +88,6 @@ services:
     environment:
       <<: *postgres-env
       POSTGRES_DB: careerflow_document
-    ports:
-      - "5435:5432"
     volumes:
       - document-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -105,8 +100,6 @@ services:
     environment:
       <<: *postgres-env
       POSTGRES_DB: careerflow_workflow
-    ports:
-      - "5436:5432"
     volumes:
       - workflow-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -119,8 +112,6 @@ services:
     environment:
       <<: *postgres-env
       POSTGRES_DB: careerflow_auth
-    ports:
-      - "5437:5432"
     volumes:
       - auth-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -133,8 +124,6 @@ services:
     environment:
       <<: *postgres-env
       POSTGRES_DB: careerflow_email
-    ports:
-      - "5438:5432"
     volumes:
       - email-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -147,8 +136,6 @@ services:
     environment:
       <<: *postgres-env
       POSTGRES_DB: careerflow_ai
-    ports:
-      - "5439:5432"
     volumes:
       - ai-generation-postgres-data:/var/lib/postgresql/data
     healthcheck:
