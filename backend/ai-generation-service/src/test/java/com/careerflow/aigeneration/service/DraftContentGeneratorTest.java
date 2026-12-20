@@ -48,5 +48,20 @@ class DraftContentGeneratorTest {
                 .contains("Professional Summary")
                 .contains("Relevant Skills")
                 .doesNotContain("null");
+
+        String coverLetter = generator.generate(
+                TestData.profileWithoutSkillsAndExperience(),
+                TestData.job(),
+                DocumentType.COVER_LETTER
+        );
+        assertThat(coverLetter).contains("Dear Hiring Team");
+
+        var sparse = new com.careerflow.aigeneration.client.ProfileResponse(
+                TestData.PROFILE_ID, null, null, null, null, null, null, null, null
+        );
+        var job = new com.careerflow.aigeneration.client.JobResponse(
+                TestData.JOB_ID, null, null, null, null, null, null, null, false, null, null
+        );
+        assertThat(generator.generate(sparse, job, DocumentType.RESUME)).contains("Professional Summary");
     }
 }

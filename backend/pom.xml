@@ -16,7 +16,7 @@
 
     <properties>
         <jacoco.version>0.8.16</jacoco.version>
-        <jacoco.line.coverage.minimum>0.50</jacoco.line.coverage.minimum>
+        <jacoco.line.coverage.minimum>0.95</jacoco.line.coverage.minimum>
         <testcontainers.version>1.21.4</testcontainers.version>
         <springdoc.version>3.3.0</springdoc.version>
     </properties>

@@ -124,14 +124,6 @@
                         <configuration>
                             <excludes>
                                 <exclude>**/*Application.class</exclude>
-                                <exclude>**/worker/**</exclude>
-                                <exclude>**/client/**</exclude>
-                                <exclude>**/controller/WorkflowController.class</exclude>
-                                <exclude>**/config/ZeebeClientConfig.class</exclude>
-                                <exclude>**/config/BpmnDeployment.class</exclude>
-                                <exclude>**/websocket/WebSocketConfig.class</exclude>
-                                <exclude>**/dto/StartDocumentGenerationWorkflowRequest.class</exclude>
-                                <exclude>**/dto/StartWorkflowResponse.class</exclude>
                             </excludes>
                         </configuration>
                     </execution>

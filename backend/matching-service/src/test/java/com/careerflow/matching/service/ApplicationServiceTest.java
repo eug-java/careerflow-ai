@@ -128,6 +128,55 @@ class ApplicationServiceTest {
     }
 
     @Test
+    void createAppliedStatusSetsAppliedAt() {
+        when(profileClient.getProfile(profileId)).thenReturn(sampleProfile(profileId));
+        when(jobClient.getJob(jobId)).thenReturn(sampleJob(jobId));
+        when(repository.existsByOwnerIdAndProfileIdAndJobId(ownerId, profileId, jobId)).thenReturn(false);
+        when(repository.save(any(JobApplication.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.create(new CreateApplicationRequest(profileId, jobId, ApplicationStatus.APPLIED, null));
+
+        assertThat(response.status()).isEqualTo(ApplicationStatus.APPLIED);
+        assertThat(response.appliedAt()).isNotNull();
+    }
+
+    @Test
+    void updateChangesNotesAndKeepsExistingAppliedAt() {
+        UUID applicationId = UUID.randomUUID();
+        JobApplication application = applicationWithStatus(ApplicationStatus.APPLIED);
+        application.setAppliedAt(java.time.Instant.parse("2026-05-23T10:00:00Z"));
+        when(repository.findByIdAndOwnerId(applicationId, ownerId)).thenReturn(Optional.of(application));
+        when(repository.save(application)).thenReturn(application);
+
+        var response = service.update(applicationId, new UpdateApplicationRequest(ApplicationStatus.APPLIED, "Follow up"));
+
+        assertThat(response.notes()).isEqualTo("Follow up");
+        assertThat(response.appliedAt()).isEqualTo(java.time.Instant.parse("2026-05-23T10:00:00Z"));
+    }
+
+    @Test
+    void findByIdAndUnfilteredListReturnOwnedApplications() {
+        UUID applicationId = UUID.randomUUID();
+        JobApplication application = applicationWithStatus(ApplicationStatus.SAVED);
+        when(repository.findByIdAndOwnerId(applicationId, ownerId)).thenReturn(Optional.of(application));
+        when(repository.findByOwnerIdOrderByUpdatedAtDesc(ownerId)).thenReturn(List.of(application));
+
+        assertThat(service.findById(applicationId).status()).isEqualTo(ApplicationStatus.SAVED);
+        assertThat(service.findAll(null)).hasSize(1);
+    }
+
+    @Test
+    void findByIdThrowsWhenMissing() {
+        UUID applicationId = UUID.randomUUID();
+        when(repository.findByIdAndOwnerId(applicationId, ownerId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.findById(applicationId))
+                .isInstanceOf(com.careerflow.common.api.ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.update(applicationId, new UpdateApplicationRequest(null, "x")))
+                .isInstanceOf(com.careerflow.common.api.ResourceNotFoundException.class);
+    }
+
+    @Test
     void createRejectsInaccessibleResources() {
         WebClientResponseException notFound = WebClientResponseException.create(
                 404,

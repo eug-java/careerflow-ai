@@ -77,6 +77,17 @@ class ApplicationControllerTest {
     }
 
     @Test
+    void findByIdReturnsApplication() throws Exception {
+        UUID id = UUID.randomUUID();
+        ApplicationResponse response = response(id, UUID.randomUUID(), UUID.randomUUID(), ApplicationStatus.SAVED);
+        when(service.findById(id)).thenReturn(response);
+
+        mockMvc.perform(get("/api/v1/applications/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SAVED"));
+    }
+
+    @Test
     void findAllPassesStatusFilter() throws Exception {
         ApplicationResponse response = response(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), ApplicationStatus.INTERVIEW);
         when(service.findAll(ApplicationStatus.INTERVIEW)).thenReturn(List.of(response));

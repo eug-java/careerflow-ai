@@ -1,6 +1,7 @@
 package com.careerflow.email.client;
 
 import com.careerflow.email.security.JwtTokenProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -15,11 +16,16 @@ public class DocumentClient {
     private final WebClient webClient;
     private final JwtTokenProvider jwtTokenProvider;
 
+    @Autowired
     public DocumentClient(
             @Value("${careerflow.services.document-service-url}") String baseUrl,
             JwtTokenProvider jwtTokenProvider
     ) {
-        this.webClient = WebClient.builder().baseUrl(baseUrl).build();
+        this(WebClient.builder().baseUrl(baseUrl).build(), jwtTokenProvider);
+    }
+
+    DocumentClient(WebClient webClient, JwtTokenProvider jwtTokenProvider) {
+        this.webClient = webClient;
         this.jwtTokenProvider = jwtTokenProvider;
     }
 

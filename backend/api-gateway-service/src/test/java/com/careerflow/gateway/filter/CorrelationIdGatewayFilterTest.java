@@ -37,5 +37,21 @@ class CorrelationIdGatewayFilterTest {
         StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
 
         assertThat(exchange.getResponse().getHeaders().getFirst(CorrelationIdGatewayFilter.HEADER)).isEqualTo("corr-999");
+        assertThat(filter.getOrder()).isEqualTo(org.springframework.core.Ordered.HIGHEST_PRECEDENCE);
+    }
+
+    @Test
+    void filterReplacesBlankCorrelationId() {
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("http://localhost/api/v1/profiles")
+                        .header(CorrelationIdGatewayFilter.HEADER, "  ")
+                        .build()
+        );
+        GatewayFilterChain chain = serverWebExchange -> Mono.empty();
+
+        StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
+
+        assertThat(exchange.getResponse().getHeaders().getFirst(CorrelationIdGatewayFilter.HEADER)).isNotBlank();
+        assertThat(exchange.getResponse().getHeaders().getFirst(CorrelationIdGatewayFilter.HEADER)).isNotEqualTo("  ");
     }
 }

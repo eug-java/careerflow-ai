@@ -75,6 +75,11 @@ class WorkflowControllerTest {
                 });
 
         verify(profileClient).assertAccessible(profileId);
+
+        doThrow(notFound).when(jobClient).assertAccessible(jobId);
+        org.mockito.Mockito.doNothing().when(profileClient).assertAccessible(profileId);
+        assertThatThrownBy(() -> controller.startDocumentGeneration(request))
+                .isInstanceOf(ResponseStatusException.class);
     }
 
     @Test
@@ -90,6 +95,39 @@ class WorkflowControllerTest {
     }
 
     @Test
+    void startDocumentGenerationCreatesWorkflowInstance() {
+        UUID ownerId = TestAuthSupport.authenticateTestUser();
+        UUID profileId = UUID.randomUUID();
+        UUID jobId = UUID.randomUUID();
+        stubCreateInstance(100L);
+
+        var response = controller.startDocumentGeneration(
+                new StartDocumentGenerationWorkflowRequest(profileId, jobId, "RESUME")
+        );
+
+        assertThat(response.processInstanceKey()).isEqualTo(100L);
+        assertThat(response.processId()).isEqualTo("document-generation-process");
+        verify(workflowStatusService).markStarted(100L, "document-generation-process", ownerId);
+    }
+
+    @Test
+    void startBatchDocumentGenerationStartsOneWorkflowPerJob() {
+        TestAuthSupport.authenticateTestUser();
+        UUID profileId = UUID.randomUUID();
+        UUID firstJob = UUID.randomUUID();
+        UUID secondJob = UUID.randomUUID();
+        stubCreateInstance(200L);
+
+        var response = controller.startBatchDocumentGeneration(
+                new com.careerflow.workflow.dto.StartBatchDocumentGenerationRequest(
+                        profileId, java.util.List.of(firstJob, secondJob), "RESUME"
+                )
+        );
+
+        assertThat(response.workflows()).hasSize(2);
+    }
+
+    @Test
     void listWorkflowsDelegatesToService() {
         List<WorkflowListItem> expected = List.of(
                 new WorkflowListItem(100L, "document-generation-process", "RUNNING", "Started", Instant.now())
@@ -100,5 +138,27 @@ class WorkflowControllerTest {
 
         assertThat(actual).isEqualTo(expected);
         verify(workflowStatusService).listForCurrentUser(null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void stubCreateInstance(long processInstanceKey) {
+        var step1 = org.mockito.Mockito.mock(io.camunda.client.api.command.CreateProcessInstanceCommandStep1.class);
+        var step2 = org.mockito.Mockito.mock(
+                io.camunda.client.api.command.CreateProcessInstanceCommandStep1.CreateProcessInstanceCommandStep2.class
+        );
+        var step3 = org.mockito.Mockito.mock(
+                io.camunda.client.api.command.CreateProcessInstanceCommandStep1.CreateProcessInstanceCommandStep3.class
+        );
+        var event = org.mockito.Mockito.mock(io.camunda.client.api.response.ProcessInstanceEvent.class);
+        io.camunda.client.api.CamundaFuture<io.camunda.client.api.response.ProcessInstanceEvent> future =
+                org.mockito.Mockito.mock(io.camunda.client.api.CamundaFuture.class);
+        when(camundaClient.newCreateInstanceCommand()).thenReturn(step1);
+        when(step1.bpmnProcessId("document-generation-process")).thenReturn(step2);
+        when(step2.latestVersion()).thenReturn(step3);
+        when(step3.variables(org.mockito.ArgumentMatchers.anyMap())).thenReturn(step3);
+        when(step3.send()).thenReturn(future);
+        when(future.join()).thenReturn(event);
+        when(event.getProcessInstanceKey()).thenReturn(processInstanceKey);
+        when(event.getBpmnProcessId()).thenReturn("document-generation-process");
     }
 }

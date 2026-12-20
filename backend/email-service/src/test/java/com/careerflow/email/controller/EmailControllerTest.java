@@ -133,6 +133,25 @@ class EmailControllerTest {
     }
 
     @Test
+    void getMessageAndConnectionTestDelegateToService() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(emailService.getMessage(id)).thenReturn(new InboxMessageResponse(
+                id, "Hello", "from@example.com", "user@gmail.com", "Preview", "Body",
+                Instant.parse("2026-07-01T10:00:00Z"), EmailCategory.OTHER, "fallback", null, false
+        ));
+        when(emailService.testConnection(any())).thenReturn(new ConnectionTestResponse(true, "ok"));
+
+        mockMvc.perform(get("/api/v1/email/messages/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subject").value("Hello"));
+        mockMvc.perform(post("/api/v1/email/account/test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(accountRequest())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
     void replyShouldReturnUpdatedMessage() throws Exception {
         UUID messageId = UUID.randomUUID();
         UUID documentId = UUID.randomUUID();

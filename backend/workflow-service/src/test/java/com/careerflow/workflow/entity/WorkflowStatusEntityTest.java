@@ -22,5 +22,16 @@ class WorkflowStatusEntityTest {
 
         assertThat(entity.getStatus()).isEqualTo("COMPLETED");
         assertThat(entity.getMessage()).isEqualTo("Done");
+        assertThat(entity.getProcessInstanceKey()).isEqualTo(100L);
+        assertThat(entity.getProcessId()).isEqualTo("document-generation-process");
+        assertThat(entity.getOwnerId()).isNotNull();
+        assertThat(entity.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void jpaConstructorIsAvailable() throws Exception {
+        var constructor = WorkflowStatusEntity.class.getDeclaredConstructor();
+        constructor.setAccessible(true);
+        assertThat(constructor.newInstance()).isNotNull();
     }
 }

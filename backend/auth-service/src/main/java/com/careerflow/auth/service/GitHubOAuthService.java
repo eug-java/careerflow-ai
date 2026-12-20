@@ -10,6 +10,7 @@ import com.careerflow.auth.security.JwtTokenService;
 import com.careerflow.auth.security.RefreshTokenService;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -33,8 +34,10 @@ public class GitHubOAuthService {
     private final JwtTokenService jwtTokenService;
     private final RefreshTokenService refreshTokenService;
     private final RestClient githubClient;
+    private final RestClient githubApiClient;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
+    @Autowired
     public GitHubOAuthService(
             GitHubOAuthProperties properties,
             OAuthIdentityRepository oauthIdentityRepository,
@@ -42,14 +45,33 @@ public class GitHubOAuthService {
             JwtTokenService jwtTokenService,
             RefreshTokenService refreshTokenService
     ) {
+        this(
+                properties,
+                oauthIdentityRepository,
+                userAccountRepository,
+                jwtTokenService,
+                refreshTokenService,
+                RestClient.builder().baseUrl("https://github.com").build(),
+                RestClient.builder().baseUrl("https://api.github.com").build()
+        );
+    }
+
+    GitHubOAuthService(
+            GitHubOAuthProperties properties,
+            OAuthIdentityRepository oauthIdentityRepository,
+            UserAccountRepository userAccountRepository,
+            JwtTokenService jwtTokenService,
+            RefreshTokenService refreshTokenService,
+            RestClient githubClient,
+            RestClient githubApiClient
+    ) {
         this.properties = properties;
         this.oauthIdentityRepository = oauthIdentityRepository;
         this.userAccountRepository = userAccountRepository;
         this.jwtTokenService = jwtTokenService;
         this.refreshTokenService = refreshTokenService;
-        this.githubClient = RestClient.builder()
-                .baseUrl("https://github.com")
-                .build();
+        this.githubClient = githubClient;
+        this.githubApiClient = githubApiClient;
     }
 
     public boolean isEnabled() {
@@ -89,9 +111,8 @@ public class GitHubOAuthService {
     }
 
     private GitHubUserResponse fetchUser(String accessToken) {
-        return RestClient.create()
-                .get()
-                .uri("https://api.github.com/user")
+        return githubApiClient.get()
+                .uri("/user")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                 .header(HttpHeaders.ACCEPT, "application/vnd.github+json")
                 .retrieve()

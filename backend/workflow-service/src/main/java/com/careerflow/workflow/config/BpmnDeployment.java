@@ -9,6 +9,7 @@ import io.camunda.client.CamundaClient;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
@@ -19,9 +20,18 @@ public class BpmnDeployment {
             LoggerFactory.getLogger(BpmnDeployment.class);
 
     private final CamundaClient camundaClient;
+    private final int maxAttempts;
+    private final long retryDelayMs;
 
+    @Autowired
     public BpmnDeployment(CamundaClient camundaClient) {
+        this(camundaClient, 20, 5000);
+    }
+
+    BpmnDeployment(CamundaClient camundaClient, int maxAttempts, long retryDelayMs) {
         this.camundaClient = camundaClient;
+        this.maxAttempts = maxAttempts;
+        this.retryDelayMs = retryDelayMs;
     }
 
     @PostConstruct
@@ -29,7 +39,7 @@ public class BpmnDeployment {
 
         Exception lastException = null;
 
-        for (int attempt = 1; attempt <= 20; attempt++) {
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
 
             try (
                     var inputStream =
@@ -62,7 +72,7 @@ public class BpmnDeployment {
                         attempt
                 );
 
-                Thread.sleep(5000);
+                Thread.sleep(retryDelayMs);
             }
         }
 

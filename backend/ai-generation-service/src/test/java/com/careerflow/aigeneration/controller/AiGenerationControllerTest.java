@@ -112,4 +112,28 @@ class AiGenerationControllerTest {
         assertThat(actual).isEqualTo(expected);
         verify(parserService).parse(any(), eq("raw job description"));
     }
+
+    @Test
+    void parseResumeShouldDelegateToResumeParser() {
+        var expected = new com.careerflow.aigeneration.dto.ParsedResumeResponse(
+                "Jane", "Engineer", "jane@example.com", null, "Austin", "CITY", "Summary", List.of(), List.of()
+        );
+        when(resumeParserService.parse(any(), eq("resume text"))).thenReturn(expected);
+
+        var actual = controller.parseResume(new com.careerflow.aigeneration.dto.ParseResumeRequest("resume text"));
+
+        assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
+    void parseResumeFileShouldExtractTextThenParse() {
+        var file = mock(org.springframework.web.multipart.MultipartFile.class);
+        var expected = new com.careerflow.aigeneration.dto.ParsedResumeResponse(
+                "Jane", "Engineer", "jane@example.com", null, "Austin", "CITY", "Summary", List.of(), List.of()
+        );
+        when(resumeTextExtractor.extractText(file)).thenReturn("extracted");
+        when(resumeParserService.parse(any(), eq("extracted"))).thenReturn(expected);
+
+        assertThat(controller.parseResumeFile(file)).isEqualTo(expected);
+    }
 }

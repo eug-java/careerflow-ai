@@ -126,4 +126,24 @@ class WorkflowStatusServiceTest {
         assertThat(status.status()).isEqualTo("RUNNING");
         assertThat(status.processInstanceKey()).isEqualTo(100L);
     }
+
+    @Test
+    void listForCurrentUserSupportsBlankAndExplicitStatus() {
+        SecurityContextHolder.clearContext();
+        UUID ownerId = TestAuthSupport.authenticateTestUser();
+        WorkflowStatusEntity entity = new WorkflowStatusEntity(
+                100L, "document-generation-process", "FAILED", "bad \"quote\"\n", ownerId
+        );
+        when(repository.findByOwnerIdOrderByUpdatedAtDesc(ownerId)).thenReturn(List.of(entity));
+        when(repository.findByOwnerIdAndStatusOrderByUpdatedAtDesc(ownerId, "FAILED")).thenReturn(List.of(entity));
+        when(repository.findById(100L)).thenReturn(java.util.Optional.of(entity));
+
+        assertThat(service.listForCurrentUser(null)).hasSize(1);
+        assertThat(service.listForCurrentUser(" ")).hasSize(1);
+        assertThat(service.listForCurrentUser("FAILED").getFirst().status()).isEqualTo("FAILED");
+
+        service.markFailed(100L, "bad \"quote\"\n");
+        verify(webSocketHandler).broadcast(eq(100L), org.mockito.ArgumentMatchers.contains("\\\""));
+        service.markFailed(100L, null);
+    }
 }

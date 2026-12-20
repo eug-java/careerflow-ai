@@ -110,10 +110,6 @@ public class MatchingScoreCalculator {
         double totalYears = totalExperienceYears(profile);
         double expectedYears = expectedYearsForJob(job);
 
-        if (expectedYears <= 0) {
-            return BigDecimal.valueOf(totalYears > 0 ? 100 : 50);
-        }
-
         double ratio = totalYears / expectedYears;
         int score = (int) Math.min(100, Math.round(ratio * 100));
         if (totalYears >= expectedYears) {
