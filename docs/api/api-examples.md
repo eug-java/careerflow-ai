@@ -372,6 +372,8 @@ curl http://localhost:8080/api/v1/documents/$DOCUMENT_ID/content \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+If metadata exists but the S3 object is gone, the API returns **404** (`Document content not found`). This can happen after LocalStack Community is recreated. Generate the document again.
+
 ---
 
 ## Download PDF

@@ -225,6 +225,8 @@ Explain:
 LocalStack exposes an S3-compatible API on port 4566.
 document-service uses the MinIO Java client against that API.
 The bucket can be replaced with AWS S3 in production.
+LocalStack Community keeps objects only while that container exists. After the container is recreated, old document rows can return 404 until the document is generated again.
+
 # 12. Show Kafka
 
 Optional:

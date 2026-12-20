@@ -138,6 +138,7 @@ One command — full stack (Postgres ×8, Kafka, LocalStack S3, Camunda 8.10, 9 
 ```bash
 make up
 # first run: image build can take several minutes
+# workflow-service can take about a minute after containers start while Camunda becomes ready and BPMN deploys
 # if a host port is already in use (e.g. 5437): make up-fresh
 ```
 
@@ -147,7 +148,12 @@ make up
 | http://localhost:8080 | API gateway |
 | http://localhost:8080/swagger-ui.html | Aggregated API docs |
 
-**Works out of the box:** profiles, jobs, matching, application tracker, Camunda workflows, document pipeline (Kafka → document-service → LocalStack S3), PDF/DOCX export, dashboard — using **template fallback** when no OpenAI key is configured.
+**Works out of the box:** profiles, jobs, matching, application tracker, Camunda workflows, document pipeline (Kafka → document-service → LocalStack S3), PDF/DOCX export, dashboard — using **template fallback** when no OpenAI key is configured. `ai-generation-service` starts without `OPENAI_API_KEY`.
+
+Local demo notes:
+
+- Compose sets `CAMUNDA_SECURITY_AUTHORIZATIONS_ENABLED=false` because Camunda 8.10 enables authorizations by default and the local unprotected client has no granted permissions.
+- LocalStack Community keeps S3 objects only for the lifetime of that container. After `make down` and a new `make up`, PostgreSQL still has document metadata, but missing object content returns **404**. Generate the document again.
 
 **Optional (not required for demo):**
 
@@ -271,7 +277,7 @@ CI runs backend verify, frontend lint/test/build, Playwright E2E (UI + full-stac
 | `make up` | Build and start full stack |
 | `make down` | Stop full stack |
 | `make infra-up` | Start infrastructure containers |
-| `make backend-verify` | Backend tests + JaCoCo |
+| `make backend-verify` | Backend tests + JaCoCo (stop the full stack first; gateway tests use host port 8080) |
 | `make frontend-test` | Frontend Vitest suite |
 | `make frontend-build` | Lint + production build |
 | `make docker-build` | Build core Docker images |

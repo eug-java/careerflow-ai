@@ -8,7 +8,7 @@
 - Docker (required for Testcontainers integration tests and local infra)
 - Node.js 24+
 - npm
-- OpenAI API key (save per user in **AI Settings**, or optional platform fallback via `OPENAI_API_KEY`)
+- OpenAI API key is optional. Without a saved key or `OPENAI_API_KEY`, generation uses the template fallback and `ai-generation-service` still starts.
 
 ## Quick Start
 
@@ -20,6 +20,8 @@ make up
 ```
 
 `make up` creates `.env` from `.env.example` if missing. Compose also supplies dev defaults when `.env` is absent.
+
+After containers start, `workflow-service` can take about a minute to become healthy: Camunda must accept connections, and BPMN deployment retries until the broker is ready. Local compose disables Camunda 8.10 authorizations (`CAMUNDA_SECURITY_AUTHORIZATIONS_ENABLED=false`) so the unprotected demo client can deploy BPMN.
 
 **Local JVM development** (services on host, infra in Docker):
 
@@ -88,10 +90,11 @@ See also: [Email integration](../email/email-integration.md), [Dashboard & UI](.
 ## Testing
 
 ```bash
+make down                    # stop the full stack first; gateway unit tests use host port 8080
 make backend-verify          # unit + integration + JaCoCo
 make frontend-test           # Vitest
 cd frontend/web-app && npm run test:e2e   # Playwright (optional)
-make docker-build            # verify Dockerfiles
+make docker-build            # verify Dockerfiles; frontend context is frontend/web-app
 ```
 
 Integration tests (Failsafe, `mvn verify`):
@@ -165,6 +168,12 @@ docker exec -it careerflow-kafka /opt/kafka/bin/kafka-topics.sh \
 ### Document object missing in S3
 
 Ensure `careerflow-localstack` is healthy (`curl -sf http://localhost:4566/_localstack/health`). Bucket `careerflow-documents` is created on first write by document-service.
+
+LocalStack Community does not persist S3 objects across container recreation, even when a volume is mounted. PostgreSQL document metadata survives `make down`, so a preview for an old row returns **404** with `Document content not found`. Generate the document again.
+
+### Workflow stays down after `make up`
+
+`make up` returns when containers have started. `workflow-service` waits for Camunda and retries BPMN deployment. Check `curl -sf http://localhost:8086/actuator/health` and `docker logs careerflow-workflow-service`. Local Camunda must keep `CAMUNDA_SECURITY_AUTHORIZATIONS_ENABLED=false`; otherwise deploy fails with `PERMISSION_DENIED`.
 
 ### AI generation fails
 

@@ -23,6 +23,7 @@ Complete Workflow
 - document-service consumes the event.
 - Generated markdown document is stored in LocalStack S3.
 - Metadata is saved to PostgreSQL.
+- Preview returns 404 when the metadata row exists but the S3 object is missing.
 
 ### Job Types
 |Job Type|Description|

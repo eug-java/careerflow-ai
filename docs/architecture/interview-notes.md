@@ -147,7 +147,7 @@ If document-service is down temporarily, the event can still be consumed later.
 
 Generated documents are file-like objects.
 
-LocalStack provides an S3-compatible API for the one-command Docker demo, and document-service uses the MinIO Java client against that API. The same client can later point at AWS S3.
+LocalStack provides an S3-compatible API for the one-command Docker demo, and document-service uses the MinIO Java client against that API. The same client can later point at AWS S3. LocalStack Community does not persist those objects across container recreation; missing content is returned as 404, and the document can be generated again.
 
 ### Why API Gateway?
 

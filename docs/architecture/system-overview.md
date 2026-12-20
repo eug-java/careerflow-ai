@@ -258,7 +258,7 @@ Benefits:
 - Better resilience if document-service is temporarily unavailable
 # 9. Why LocalStack S3
 
-Generated documents are stored in LocalStack S3 because document content is object-like data. document-service talks to that bucket through the MinIO Java client and the S3 API.
+Generated documents are stored in LocalStack S3 because document content is object-like data. document-service talks to that bucket through the MinIO Java client and the S3 API. A missing object (`NoSuchKey` or `NoSuchBucket`) is returned as HTTP 404.
 
 Benefits:
 
@@ -266,6 +266,9 @@ Benefits:
 - Better fit for generated files than relational columns
 - Easy future migration to AWS S3
 - Metadata remains in PostgreSQL
+
+LocalStack Community does not keep S3 objects after the container is recreated. PostgreSQL metadata can remain, so the document must be generated again.
+
 # 10. Why API Gateway
 
 The frontend talks only to API Gateway.
