@@ -1,5 +1,7 @@
 # CareerFlow AI - System Design
 
+The current Java 25 / Spring Boot 4 stack, the previous versions, and the migration fixes are recorded in [stack-migration.md](stack-migration.md).
+
 ## 1. Problem
 
 CareerFlow AI is an AI-powered job application automation platform.

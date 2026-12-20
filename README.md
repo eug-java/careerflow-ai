@@ -434,6 +434,7 @@ Swagger UI is available at:
 | Email integration | [docs/email/email-integration.md](docs/email/email-integration.md) |
 | API examples | [docs/api/api-examples.md](docs/api/api-examples.md) |
 | System overview | [docs/architecture/system-overview.md](docs/architecture/system-overview.md) |
+| Stack migration | [docs/architecture/stack-migration.md](docs/architecture/stack-migration.md) |
 
 This project was built to demonstrate:
 
