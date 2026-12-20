@@ -58,7 +58,7 @@ docker-build:
 	docker build -f backend/workflow-service/Dockerfile .
 	docker build -f backend/email-service/Dockerfile .
 	docker build -f backend/api-gateway-service/Dockerfile .
-	docker build -f frontend/web-app/Dockerfile .
+	docker build -f frontend/web-app/Dockerfile frontend/web-app
 
 compose-validate:
 	docker compose -f docker-compose.yml config >/dev/null

@@ -68,8 +68,9 @@ public class BpmnDeployment {
                 lastException = e;
 
                 log.warn(
-                        "BPMN deployment attempt {} failed. Retrying in 5 seconds...",
-                        attempt
+                        "BPMN deployment attempt {} failed: {}. Retrying in 5 seconds...",
+                        attempt,
+                        e.getMessage()
                 );
 
                 Thread.sleep(retryDelayMs);

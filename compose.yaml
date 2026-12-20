@@ -186,7 +186,8 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
       interval: 15s
       timeout: 10s
-      retries: 10
+      retries: 20
+      start_period: 90s
 
   zeebe:
     image: camunda/camunda:8.10.14
@@ -201,6 +202,8 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: "-Xms512m -Xmx1g"
       CAMUNDA_SECURITY_AUTHENTICATION_UNPROTECTEDAPI: "true"
+      # Camunda 8.10 enables authorizations by default; the local demo client has no granted permissions.
+      CAMUNDA_SECURITY_AUTHORIZATIONS_ENABLED: "false"
       # Engine-only mode, matching the previous Zeebe broker. Operate and search APIs need secondary storage.
       CAMUNDA_DATA_SECONDARYSTORAGE_TYPE: none
       SPRING_PROFILES_ACTIVE: broker,standalone
@@ -402,6 +405,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: careerflow
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       AI_GENERATION_SERVICE_URL: http://ai-generation-service:8084
+      PROFILE_SERVICE_URL: http://profile-service:8081
+      JOB_SERVICE_URL: http://job-service:8082
       ZEEBE_GRPC_ADDRESS: http://zeebe:26500
       CAMUNDA_REST_ADDRESS: http://zeebe:8080
     depends_on:
@@ -412,6 +417,10 @@ services:
       zeebe:
         condition: service_started
       ai-generation-service:
+        condition: service_started
+      profile-service:
+        condition: service_started
+      job-service:
         condition: service_started
 
   email-service:

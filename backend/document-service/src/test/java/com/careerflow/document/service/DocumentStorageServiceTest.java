@@ -1,7 +1,10 @@
 package com.careerflow.document.service;
 
+import com.careerflow.common.api.ResourceNotFoundException;
 import io.minio.GetObjectResponse;
 import io.minio.MinioClient;
+import io.minio.errors.ErrorResponseException;
+import io.minio.messages.ErrorResponse;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,6 +62,21 @@ class DocumentStorageServiceTest {
         assertThatThrownBy(() -> service.uploadText("k", "v")).hasMessageContaining("Failed to upload");
         when(minioClient.getObject(any())).thenThrow(new IllegalStateException("missing"));
         assertThatThrownBy(() -> service.downloadText("k")).hasMessageContaining("Failed to download");
+
+        doThrow(storageError("NoSuchKey")).when(minioClient).getObject(any());
+        assertThatThrownBy(() -> service.downloadText("gone.md"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("gone.md");
+
+        doThrow(storageError("NoSuchBucket")).when(minioClient).getObject(any());
+        assertThatThrownBy(() -> service.downloadText("gone.md"))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        doThrow(storageError("AccessDenied")).when(minioClient).getObject(any());
+        assertThatThrownBy(() -> service.downloadText("k")).hasMessageContaining("Failed to download");
+
+        doThrow(storageError(null)).when(minioClient).getObject(any());
+        assertThatThrownBy(() -> service.downloadText("k")).hasMessageContaining("Failed to download");
         doThrow(new IllegalStateException("nope")).when(minioClient).removeObject(any());
         assertThatThrownBy(() -> service.delete("k")).hasMessageContaining("Failed to delete");
     }
@@ -71,5 +89,13 @@ class DocumentStorageServiceTest {
         new DocumentStorageService(minioClient, "documents").init();
 
         verify(minioClient, org.mockito.Mockito.never()).makeBucket(any());
+    }
+
+    private static ErrorResponseException storageError(String code) {
+        return new ErrorResponseException(
+                new ErrorResponse(code, "storage error", "documents", "resume.md", "resume.md", "request", "host"),
+                null,
+                null
+        );
     }
 }
