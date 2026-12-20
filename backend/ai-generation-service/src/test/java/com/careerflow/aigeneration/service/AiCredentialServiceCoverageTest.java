@@ -56,4 +56,26 @@ class AiCredentialServiceCoverageTest {
         assertThat(failed.success()).isFalse();
         assertThat(failed.message()).contains("invalid key");
     }
+
+    @Test
+    void coversNullProviderAndUndecryptableMask() {
+        UUID ownerId = TestAuthSupport.authenticateTestUser();
+        AiCredentialRepository repository = mock(AiCredentialRepository.class);
+        CredentialEncryptor encryptor = mock(CredentialEncryptor.class);
+        UserChatClientFactory factory = mock(UserChatClientFactory.class);
+        AiCredentialService service = new AiCredentialService(repository, encryptor, factory);
+        when(encryptor.encrypt("sk-live-test-key")).thenReturn("cipher");
+        when(encryptor.decrypt("cipher")).thenReturn(null);
+        when(repository.findByOwnerId(ownerId)).thenReturn(Optional.empty());
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var created = service.upsertAccount(new UpsertAiAccountRequest("sk-live-test-key", null, "gpt-4o"));
+
+        assertThat(created.provider()).isEqualTo("openai");
+        assertThat(created.apiKeyHint()).isEqualTo("****");
+
+        when(repository.findByOwnerId(ownerId)).thenReturn(Optional.empty());
+        var blankModel = service.upsertAccount(new UpsertAiAccountRequest("sk-live-test-key", "openai", "  "));
+        assertThat(blankModel.preferredModel()).isEqualTo("gpt-4o-mini");
+    }
 }

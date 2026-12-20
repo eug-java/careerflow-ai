@@ -232,4 +232,33 @@ class AiGenerationServiceTest {
         assertThat(response.generationMode()).isEqualTo("FALLBACK");
         assertThat(response.content()).isEqualTo("fallback");
     }
+
+    @Test
+    void internalCallWithoutOwnerIdUsesAuthenticatedUser() {
+        UUID authenticatedUserId = UUID.randomUUID();
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
+                        org.springframework.security.oauth2.jwt.Jwt.withTokenValue("token")
+                                .header("alg", "none")
+                                .subject("demo")
+                                .claim("userId", authenticatedUserId.toString())
+                                .build(),
+                        java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_INTERNAL"))
+                )
+        );
+        GenerateDocumentRequest request = new GenerateDocumentRequest(
+                TestData.PROFILE_ID, TestData.JOB_ID, DocumentType.RESUME, null
+        );
+        var profile = TestData.profile();
+        var job = TestData.job();
+        when(profileClient.getProfile(TestData.PROFILE_ID)).thenReturn(profile);
+        when(jobClient.getJob(TestData.JOB_ID)).thenReturn(job);
+        when(aiResumeGenerator.generate(eq(authenticatedUserId), eq(profile), eq(job), eq(DocumentType.RESUME)))
+                .thenReturn("AI content");
+
+        GenerateContentResponse response = service.generateContentOnly(request);
+
+        assertThat(response.content()).isEqualTo("AI content");
+        verify(aiResumeGenerator).generate(eq(authenticatedUserId), eq(profile), eq(job), eq(DocumentType.RESUME));
+    }
 }

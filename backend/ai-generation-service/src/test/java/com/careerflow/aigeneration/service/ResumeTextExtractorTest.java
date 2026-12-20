@@ -43,4 +43,21 @@ class ResumeTextExtractorTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Failed to read uploaded resume");
     }
+
+    @Test
+    void extractTextRejectsNullParserResult() throws Exception {
+        org.apache.tika.Tika tika = org.mockito.Mockito.mock(org.apache.tika.Tika.class);
+        org.mockito.Mockito.when(tika.parseToString(org.mockito.ArgumentMatchers.any(java.io.InputStream.class)))
+                .thenReturn(null);
+        java.lang.reflect.Field field = ResumeTextExtractor.class.getDeclaredField("tika");
+        field.setAccessible(true);
+        field.set(extractor, tika);
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "resume.txt", "text/plain", "Jane".getBytes(StandardCharsets.UTF_8)
+        );
+
+        assertThatThrownBy(() -> extractor.extractText(file))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Could not extract text");
+    }
 }

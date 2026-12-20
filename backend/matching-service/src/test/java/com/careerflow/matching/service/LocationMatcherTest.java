@@ -32,6 +32,7 @@ class LocationMatcherTest {
         assertThat(matcher.score("Austin, TX", "CITY", "Dallas, TX", false)).isEqualTo(75);
         assertThat(matcher.score("Berkeley", "CITY", "Palo Alto", false)).isEqualTo(85);
         assertThat(matcher.score("Austin, TX", "CITY", "Seattle, WA", false)).isEqualTo(30);
+        assertThat(matcher.score("xyzzy", "CITY", "plugh", false)).isEqualTo(30);
         assertThat(matcher.score("", "CITY", "Austin", false)).isEqualTo(50);
     }
 
@@ -49,5 +50,19 @@ class LocationMatcherTest {
     void stateExtractionAcceptsCodesAndWords() {
         assertThat(matcher.score("Remote", "NATIONWIDE", "jobs in tx", false)).isEqualTo(95);
         assertThat(matcher.score("Austin, ZZ", "CITY", "Dallas, ZZ", false)).isEqualTo(30);
+        assertThat(matcher.score("Austin, Texas", "CITY", "Dallas, Texas", false)).isEqualTo(30);
+        assertThat(matcher.score("office austin tx", "CITY", "office dallas tx", false)).isEqualTo(75);
+    }
+
+    @Test
+    void cityPreferenceMatchesPartialNamesAndBlankJobViaPrivateGuard() throws Exception {
+        assertThat(matcher.score("Greater Austin Area", "CITY", "Austin", false)).isEqualTo(100);
+        assertThat(matcher.score("Austin", "CITY", "Austin, TX", false)).isEqualTo(100);
+        assertThat(matcher.score("Remote", "NATIONWIDE", "usa remote", false)).isEqualTo(95);
+        assertThat(matcher.score("Remote", "NATIONWIDE", "u.s. remote", false)).isEqualTo(95);
+
+        var method = LocationMatcher.class.getDeclaredMethod("scoreCity", String.class, String.class);
+        method.setAccessible(true);
+        assertThat(method.invoke(matcher, "austin", " ")).isEqualTo(50);
     }
 }

@@ -28,4 +28,12 @@ class GatewayRateLimiterTest {
         assertThat(limiter.tryConsume("client-a", 1, 60)).isFalse();
         assertThat(limiter.tryConsume("client-b", 1, 60)).isTrue();
     }
+
+    @Test
+    void resetsWindowAfterExpiry() throws Exception {
+        assertThat(limiter.tryConsume("client-expiring", 1, 1)).isTrue();
+        assertThat(limiter.tryConsume("client-expiring", 1, 1)).isFalse();
+        Thread.sleep(1100);
+        assertThat(limiter.tryConsume("client-expiring", 1, 1)).isTrue();
+    }
 }

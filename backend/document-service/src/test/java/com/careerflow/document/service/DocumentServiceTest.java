@@ -194,6 +194,16 @@ class DocumentServiceTest {
     }
 
     @Test
+    void findByIdAllowsDocumentWithoutOwner() {
+        UUID id = UUID.randomUUID();
+        GeneratedDocument document = document(UUID.randomUUID(), UUID.randomUUID(), "RESUME", "key");
+        ReflectionTestUtils.setField(document, "id", id);
+        when(repository.findById(id)).thenReturn(Optional.of(document));
+
+        assertThat(documentService.findById(id).id()).isEqualTo(id);
+    }
+
+    @Test
     void getContentShouldDownloadTextByStorageKey() {
         UUID id = UUID.randomUUID();
         GeneratedDocument document = document(UUID.randomUUID(), UUID.randomUUID(), "RESUME", "storage/key.md");

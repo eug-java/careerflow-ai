@@ -12,5 +12,8 @@ class GitHubOAuthPropertiesTest {
         assertThat(new GitHubOAuthProperties(" ", "secret", "http://localhost/callback").isConfigured()).isFalse();
         assertThat(new GitHubOAuthProperties("id", "", "http://localhost/callback").isConfigured()).isFalse();
         assertThat(new GitHubOAuthProperties("id", "secret", null).isConfigured()).isFalse();
+        assertThat(new GitHubOAuthProperties(null, "secret", "http://localhost/callback").isConfigured()).isFalse();
+        assertThat(new GitHubOAuthProperties("id", null, "http://localhost/callback").isConfigured()).isFalse();
+        assertThat(new GitHubOAuthProperties("id", "secret", " ").isConfigured()).isFalse();
     }
 }

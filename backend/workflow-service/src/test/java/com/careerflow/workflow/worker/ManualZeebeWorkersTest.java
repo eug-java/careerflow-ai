@@ -58,6 +58,11 @@ class ManualZeebeWorkersTest {
 
         verify(statusService).markCompleted(99L);
 
+        when(aiGenerationClient.generateContent(profileId, jobId, "RESUME", ownerId))
+                .thenReturn(new GenerateContentResponse(profileId, jobId, "RESUME", "AI", "gpt-4o-mini", null));
+        assertThatThrownBy(() -> handlers.get(0).handle(camundaClient, job)).isInstanceOf(NullPointerException.class);
+        verify(statusService).markFailed(org.mockito.ArgumentMatchers.eq(99L), org.mockito.ArgumentMatchers.isNull());
+
         when(aiGenerationClient.generateContent(any(), any(), any(), any())).thenThrow(new IllegalStateException("ai down"));
         assertThatThrownBy(() -> handlers.get(0).handle(camundaClient, job)).isInstanceOf(IllegalStateException.class);
         verify(statusService).markFailed(99L, "ai down");

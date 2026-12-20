@@ -143,6 +143,27 @@ class MatchingScoreCalculatorTest {
                 UUID.randomUUID(), null, "CareerFlow", "Austin, TX",
                 "FULL_TIME", null, null, "USD", false, "Role", List.of(requiredSkill("Java"))
         )).experienceScore()).isNotNull();
+
+        ProfileResponse finished = new ProfileResponse(
+                UUID.randomUUID(), "Jane", "Engineer", "jane@example.com", null,
+                "Austin, TX", "CITY", null, null,
+                List.of(new ProfileResponse.ExperienceResponse(
+                        UUID.randomUUID(), "Acme", "Engineer", "Austin",
+                        LocalDate.of(2018, 1, 1), LocalDate.of(2022, 1, 1), false, "Work"
+                ))
+        );
+        assertThat(calculator.calculate(finished, intern).experienceScore()).isGreaterThan(BigDecimal.ZERO);
+        ProfileResponse noHistory = new ProfileResponse(
+                UUID.randomUUID(), "Jane", "Engineer", "jane@example.com", null,
+                "Austin, TX", "CITY", null, List.of(), null
+        );
+        assertThat(calculator.calculate(noHistory, intern).experienceScore()).isEqualByComparingTo("0");
+        for (String title : List.of("Entry Engineer", "Junior Engineer", "Sr Engineer", "Principal Engineer", "Staff Engineer", "Head of Engineering")) {
+            assertThat(calculator.calculate(skilled, new JobResponse(
+                    UUID.randomUUID(), title, "CareerFlow", "Austin, TX",
+                    "FULL_TIME", null, null, "USD", false, "Role", List.of(requiredSkill("Java"))
+            )).experienceScore()).isNotNull();
+        }
     }
 
     private static ProfileResponse profileWithSkills(String... skills) {

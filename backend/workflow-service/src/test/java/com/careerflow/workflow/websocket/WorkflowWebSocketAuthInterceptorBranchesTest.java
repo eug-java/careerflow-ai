@@ -43,6 +43,18 @@ class WorkflowWebSocketAuthInterceptorBranchesTest {
                 new WorkflowStatusEntity(100L, "process", "RUNNING", "Started", ownerId)
         ));
         assertThat(handshake(interceptor, "/ws/workflows/status?processInstanceKey=100", "Bearer header-jwt")).isTrue();
+        when(jwtValidator.validateAndExtractUserId("jwt")).thenReturn(ownerId);
+        assertThat(handshake(interceptor, "/ws/workflows/status?processInstanceKey=100&token=jwt", "Basic nope")).isTrue();
+
+        when(repository.findById(100L)).thenReturn(Optional.of(
+                new WorkflowStatusEntity(100L, "process", "RUNNING", "Started", UUID.randomUUID())
+        ));
+        assertThat(handshake(interceptor, "/ws/workflows/status?processInstanceKey=100&token=jwt", null)).isFalse();
+
+        when(repository.findById(100L)).thenReturn(Optional.of(
+                new WorkflowStatusEntity(100L, "process", "RUNNING", "Started", null)
+        ));
+        assertThat(handshake(interceptor, "/ws/workflows/status?processInstanceKey=100&token=jwt", null)).isFalse();
 
         interceptor.afterHandshake(mock(ServerHttpRequest.class), null, null, null);
     }

@@ -36,6 +36,19 @@ class WorkflowJwtValidatorTest {
         assertThatThrownBy(() -> validator.validateAndExtractUserId("not-a-jwt"))
                 .isInstanceOf(JwtException.class)
                 .hasMessageContaining("Invalid access token");
+        assertThatThrownBy(() -> validator.validateAndExtractUserId(tokenWithoutUserId()))
+                .isInstanceOf(JwtException.class);
+    }
+
+    private static String tokenWithoutUserId() throws Exception {
+        SignedJWT jwt = new SignedJWT(
+                new JWSHeader(JWSAlgorithm.HS256),
+                new JWTClaimsSet.Builder()
+                        .expirationTime(Date.from(Instant.now().plusSeconds(600)))
+                        .build()
+        );
+        jwt.sign(new MACSigner(SECRET.getBytes()));
+        return jwt.serialize();
     }
 
     private static String token(String secret, String userId) throws Exception {

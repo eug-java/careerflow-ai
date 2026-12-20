@@ -82,4 +82,14 @@ class DocxExportServiceTest {
                     .hasMessage("Failed to export document to DOCX");
         }
     }
+
+    @Test
+    void addLineTreatsNullAsBlankParagraph() throws Exception {
+        var method = DocxExportService.class.getDeclaredMethod("addLine", XWPFDocument.class, String.class);
+        method.setAccessible(true);
+        try (XWPFDocument document = new XWPFDocument()) {
+            method.invoke(service, document, null);
+            assertThat(document.getParagraphs()).hasSize(1);
+        }
+    }
 }

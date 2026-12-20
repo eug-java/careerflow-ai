@@ -396,9 +396,9 @@ class EmailServiceTest {
         when(dated.getSubject()).thenReturn("Long body");
         when(dated.isMimeType("text/plain")).thenReturn(true);
         when(dated.getContent()).thenReturn("x".repeat(520));
-        when(dated.getFrom()).thenReturn(null);
-        when(dated.getRecipients(Message.RecipientType.TO)).thenReturn(null);
-        when(dated.getHeader("Message-ID")).thenReturn(null);
+        when(dated.getFrom()).thenReturn(new Address[0]);
+        when(dated.getRecipients(Message.RecipientType.TO)).thenReturn(new Address[0]);
+        when(dated.getHeader("Message-ID")).thenReturn(new String[0]);
         when(dated.getReceivedDate()).thenReturn(new java.util.Date());
         when(dated.getMessageNumber()).thenReturn(9);
         when(folder.getMessages()).thenReturn(new Message[]{dated});
@@ -456,6 +456,17 @@ class EmailServiceTest {
         when(messageRepository.findById(blank.getId())).thenReturn(Optional.of(blank));
         try (var transport = mockStatic(Transport.class)) {
             emailService.reply(blank.getId(), new ReplyToEmailRequest(List.of(), "Hi"));
+            transport.verify(() -> Transport.send(any(MimeMessage.class)));
+        }
+
+        InboxMessageEntity untitled = new InboxMessageEntity(
+                UUID.randomUUID(), ownerId, 44L, null, "INBOX", null,
+                "recruiter@example.com", "user@gmail.com", "preview", "body",
+                Instant.parse("2026-07-01T10:00:00Z"), EmailCategory.OTHER, "fallback"
+        );
+        when(messageRepository.findById(untitled.getId())).thenReturn(Optional.of(untitled));
+        try (var transport = mockStatic(Transport.class)) {
+            emailService.reply(untitled.getId(), new ReplyToEmailRequest(List.of(), "Hi"));
             transport.verify(() -> Transport.send(any(MimeMessage.class)));
         }
     }

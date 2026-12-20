@@ -155,6 +155,22 @@ class ApplicationServiceTest {
     }
 
     @Test
+    void updateLeavesAppliedAtEmptyWhenStatusIsNotApplied() {
+        UUID applicationId = UUID.randomUUID();
+        JobApplication application = applicationWithStatus(ApplicationStatus.SAVED);
+        when(repository.findByIdAndOwnerId(applicationId, ownerId)).thenReturn(Optional.of(application));
+        when(repository.save(application)).thenReturn(application);
+
+        var notesOnly = service.update(applicationId, new UpdateApplicationRequest(null, "Waiting"));
+        assertThat(notesOnly.notes()).isEqualTo("Waiting");
+        assertThat(notesOnly.appliedAt()).isNull();
+
+        var interviewing = service.update(applicationId, new UpdateApplicationRequest(ApplicationStatus.INTERVIEW, null));
+        assertThat(interviewing.status()).isEqualTo(ApplicationStatus.INTERVIEW);
+        assertThat(interviewing.appliedAt()).isNull();
+    }
+
+    @Test
     void findByIdAndUnfilteredListReturnOwnedApplications() {
         UUID applicationId = UUID.randomUUID();
         JobApplication application = applicationWithStatus(ApplicationStatus.SAVED);

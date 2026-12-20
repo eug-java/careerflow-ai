@@ -146,6 +146,10 @@ class JobServiceTest {
         service.delete(id);
 
         verify(repository).delete(job);
+
+        job.setOwnerId(ownerId);
+        service.delete(id);
+        verify(repository, org.mockito.Mockito.times(2)).delete(job);
     }
 
     @Test

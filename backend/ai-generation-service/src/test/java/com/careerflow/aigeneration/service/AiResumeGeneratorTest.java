@@ -79,5 +79,17 @@ class AiResumeGeneratorTest {
                 DocumentType.RESUME
         );
         assertThat(missingCollections).isEqualTo("letter");
+
+        ProfileResponse emptyExperience = new ProfileResponse(
+                TestData.PROFILE_ID, "Jane", "Dev", "jane@example.com", null, "Austin", "Summary",
+                List.of(), List.of()
+        );
+        JobResponse skillsMissing = new JobResponse(
+                TestData.JOB_ID, "Engineer", "CareerFlow", "Austin", "FULL_TIME",
+                BigDecimal.ONE, BigDecimal.TEN, "USD", true, "Role", null
+        );
+        assertThat(new AiResumeGenerator(factory).generate(
+                TestData.PROFILE_ID, emptyExperience, skillsMissing, DocumentType.RESUME
+        )).isEqualTo("letter");
     }
 }

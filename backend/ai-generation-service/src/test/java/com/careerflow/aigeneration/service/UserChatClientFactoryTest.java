@@ -54,4 +54,21 @@ class UserChatClientFactoryTest {
         assertThatThrownBy(() -> factory.resolveCredentials(userId))
                 .isInstanceOf(AiCredentialsNotConfiguredException.class);
     }
+
+    @Test
+    void resolveCredentialsTreatsNullFallbackAndNullModelsAsDefaults() {
+        UUID userId = UUID.randomUUID();
+        when(repository.findByOwnerId(userId)).thenReturn(Optional.empty());
+        UserChatClientFactory missingFallback = new UserChatClientFactory(repository, encryptor, null);
+        assertThatThrownBy(() -> missingFallback.resolveCredentials(userId))
+                .isInstanceOf(AiCredentialsNotConfiguredException.class);
+
+        when(repository.findByOwnerId(userId)).thenReturn(Optional.of(new AiCredentialEntity(
+                UUID.randomUUID(), userId, "openai", encryptor.encrypt("sk-user"), null
+        )));
+        UserChatClientFactory factory = new UserChatClientFactory(repository, encryptor, "sk-fallback");
+        assertThat(factory.resolveCredentials(userId).model()).isEqualTo("gpt-4o-mini");
+        assertThat(factory.resolveModel(userId)).isEqualTo("gpt-4o-mini");
+        assertThat(factory.forApiKey("sk-user", null)).isNotNull();
+    }
 }

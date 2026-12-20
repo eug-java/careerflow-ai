@@ -93,5 +93,10 @@ class WorkflowStatusWebSocketHandlerTest {
         when(missingKey.getUri()).thenReturn(URI.create("ws://localhost/ws/workflows/status?foo=1"));
         handler.afterConnectionEstablished(missingKey);
         verify(missingKey).close(CloseStatus.BAD_DATA);
+
+        WebSocketSession bareKey = mock(WebSocketSession.class);
+        when(bareKey.getUri()).thenReturn(URI.create("ws://localhost/ws/workflows/status?processInstanceKey"));
+        handler.afterConnectionEstablished(bareKey);
+        verify(bareKey).close(CloseStatus.BAD_DATA);
     }
 }

@@ -128,6 +128,18 @@ class WorkflowStatusServiceTest {
     }
 
     @Test
+    void getStatusAllowsWorkflowWithoutOwner() {
+        SecurityContextHolder.clearContext();
+        TestAuthSupport.authenticateTestUser();
+        WorkflowStatusEntity entity = new WorkflowStatusEntity(
+                100L, "document-generation-process", "RUNNING", "Started", null
+        );
+        when(repository.findById(100L)).thenReturn(Optional.of(entity));
+
+        assertThat(service.getStatus(100L).status()).isEqualTo("RUNNING");
+    }
+
+    @Test
     void listForCurrentUserSupportsBlankAndExplicitStatus() {
         SecurityContextHolder.clearContext();
         UUID ownerId = TestAuthSupport.authenticateTestUser();
