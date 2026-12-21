@@ -12,7 +12,9 @@ import com.careerflow.email.repository.InboxMessageRepository;
 import com.careerflow.common.security.CredentialEncryptor;
 import jakarta.mail.*;
 import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeBodyPart;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -299,6 +301,186 @@ class EmailServiceTest {
 
         assertThatThrownBy(() -> emailService.syncInbox())
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void syncInboxSkipsAlreadyImportedMessagesAndReadsHtml() throws Exception {
+        EmailAccountEntity account = sampleAccount();
+        when(accountRepository.findByOwnerId(ownerId)).thenReturn(Optional.of(account));
+        when(messageRepository.findByOwnerIdAndFolderAndMessageUid(eq(ownerId), eq("INBOX"), eq(7L)))
+                .thenReturn(Optional.of(sampleMessage(EmailCategory.OTHER)));
+        when(messageRepository.findByOwnerIdAndFolderAndMessageUid(eq(ownerId), eq("INBOX"), eq(8L)))
+                .thenReturn(Optional.empty());
+        when(emailClassifier.classify(any(), any()))
+                .thenReturn(new EmailClassifier.ClassificationResult(EmailCategory.VACANCY, "vacancy keywords"));
+        when(messageRepository.countByOwnerId(ownerId)).thenReturn(2L);
+
+        Store store = mock(Store.class);
+        Folder folder = mock(Folder.class, withSettings().extraInterfaces(UIDFolder.class));
+        MimeMessage skipped = buildMimeMessage("Old", "already imported");
+        MimeMessage html = new MimeMessage(Session.getInstance(new Properties()));
+        html.setSubject("Role");
+        html.setFrom(new InternetAddress("recruiter@example.com"));
+        html.setContent("<p>Java opening</p>", "text/html");
+        html.setSentDate(new java.util.Date());
+        html.saveChanges();
+
+        when(mailSessionFactory.createImapSession(any(), any())).thenReturn(Session.getInstance(new Properties()));
+        when(mailSessionFactory.connectImapStore(any(), any(), any())).thenReturn(store);
+        when(store.getFolder("INBOX")).thenReturn(folder);
+        when(((UIDFolder) folder).getUID(skipped)).thenReturn(7L);
+        when(((UIDFolder) folder).getUID(html)).thenReturn(8L);
+        when(folder.getMessages()).thenReturn(new Message[]{skipped, html});
+
+        SyncEmailResponse response = emailService.syncInbox();
+
+        assertThat(response.importedCount()).isEqualTo(1);
+        verify(messageRepository, times(1)).save(any(InboxMessageEntity.class));
+    }
+
+    @Test
+    void replySendsBodyAndPdfAttachment() throws Exception {
+        InboxMessageEntity message = sampleMessage(EmailCategory.VACANCY);
+        EmailAccountEntity account = sampleAccount();
+        UUID documentId = UUID.randomUUID();
+        when(messageRepository.findById(message.getId())).thenReturn(Optional.of(message));
+        when(accountRepository.findByOwnerId(ownerId)).thenReturn(Optional.of(account));
+        when(mailSessionFactory.createSmtpSession(any(), eq("app-password")))
+                .thenReturn(Session.getInstance(new Properties()));
+        when(documentClient.downloadPdf(documentId)).thenReturn("%PDF".getBytes());
+        when(documentClient.fetchFileName(documentId)).thenReturn("resume.md");
+
+        try (var transport = mockStatic(Transport.class)) {
+            InboxMessageResponse response = emailService.reply(
+                    message.getId(),
+                    new ReplyToEmailRequest(List.of(documentId), "Thanks")
+            );
+
+            assertThat(response.replied()).isTrue();
+            transport.verify(() -> Transport.send(any(MimeMessage.class)));
+        }
+    }
+
+    @Test
+    void syncInboxReadsMultipartAndWrapsFailures() throws Exception {
+        EmailAccountEntity account = sampleAccount();
+        when(accountRepository.findByOwnerId(ownerId)).thenReturn(Optional.of(account));
+        when(messageRepository.findByOwnerIdAndFolderAndMessageUid(eq(ownerId), eq("INBOX"), anyLong()))
+                .thenReturn(Optional.empty());
+        when(emailClassifier.classify(any(), any()))
+                .thenReturn(new EmailClassifier.ClassificationResult(EmailCategory.OTHER, "fallback"));
+        when(messageRepository.countByOwnerId(ownerId)).thenReturn(1L);
+
+        Store store = mock(Store.class);
+        Folder folder = mock(Folder.class);
+        MimeMessage multipart = new MimeMessage(Session.getInstance(new Properties()));
+        MimeMultipart content = new MimeMultipart();
+        MimeBodyPart text = new MimeBodyPart();
+        text.setText("plain body");
+        MimeBodyPart other = new MimeBodyPart();
+        other.setContent("binary", "application/octet-stream");
+        content.addBodyPart(text);
+        content.addBodyPart(other);
+        multipart.setContent(content);
+        multipart.setSubject("Multipart");
+        multipart.saveChanges();
+
+        when(mailSessionFactory.createImapSession(any(), any())).thenReturn(Session.getInstance(new Properties()));
+        when(mailSessionFactory.connectImapStore(any(), any(), any())).thenReturn(store);
+        when(store.getFolder("INBOX")).thenReturn(folder);
+        when(folder.getMessages()).thenReturn(new Message[]{multipart});
+
+        assertThat(emailService.syncInbox().importedCount()).isEqualTo(1);
+
+        Message dated = mock(Message.class);
+        when(dated.getSubject()).thenReturn("Long body");
+        when(dated.isMimeType("text/plain")).thenReturn(true);
+        when(dated.getContent()).thenReturn("x".repeat(520));
+        when(dated.getFrom()).thenReturn(new Address[0]);
+        when(dated.getRecipients(Message.RecipientType.TO)).thenReturn(new Address[0]);
+        when(dated.getHeader("Message-ID")).thenReturn(new String[0]);
+        when(dated.getReceivedDate()).thenReturn(new java.util.Date());
+        when(dated.getMessageNumber()).thenReturn(9);
+        when(folder.getMessages()).thenReturn(new Message[]{dated});
+
+        assertThat(emailService.syncInbox().importedCount()).isEqualTo(1);
+
+        Message longBody = mock(Message.class);
+        when(longBody.getSubject()).thenReturn("Long body");
+        when(longBody.isMimeType("text/plain")).thenReturn(true);
+        when(longBody.getContent()).thenReturn("x".repeat(520));
+        when(longBody.getFrom()).thenReturn(null);
+        when(longBody.getRecipients(Message.RecipientType.TO)).thenReturn(null);
+        when(longBody.getHeader("Message-ID")).thenReturn(null);
+        when(longBody.getReceivedDate()).thenReturn(new java.util.Date());
+        when(longBody.getMessageNumber()).thenReturn(10);
+        when(folder.getMessages()).thenReturn(new Message[]{longBody});
+
+        assertThat(emailService.syncInbox().importedCount()).isEqualTo(1);
+
+        var preview = EmailService.class.getDeclaredMethod("preview", String.class);
+        preview.setAccessible(true);
+        assertThat(preview.invoke(emailService, new Object[]{null})).isEqualTo("");
+
+        when(mailSessionFactory.connectImapStore(any(), any(), any())).thenThrow(new MessagingException("imap down"));
+        assertThatThrownBy(() -> emailService.syncInbox())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Failed to sync inbox");
+    }
+
+    @Test
+    void replyUsesFallbackSubjectAndKeepsPdfName() throws Exception {
+        InboxMessageEntity message = new InboxMessageEntity(
+                UUID.randomUUID(), ownerId, 42L, null, "INBOX", "Re: Existing",
+                "recruiter@example.com", "user@gmail.com", "preview", "body",
+                Instant.parse("2026-07-01T10:00:00Z"), EmailCategory.OTHER, "fallback"
+        );
+        UUID documentId = UUID.randomUUID();
+        when(messageRepository.findById(message.getId())).thenReturn(Optional.of(message));
+        when(accountRepository.findByOwnerId(ownerId)).thenReturn(Optional.of(sampleAccount()));
+        when(mailSessionFactory.createSmtpSession(any(), any())).thenReturn(Session.getInstance(new Properties()));
+        when(documentClient.downloadPdf(documentId)).thenReturn("%PDF".getBytes());
+        when(documentClient.fetchFileName(documentId)).thenReturn("resume.pdf");
+
+        try (var transport = mockStatic(Transport.class)) {
+            assertThat(emailService.reply(message.getId(), new ReplyToEmailRequest(List.of(documentId), "Thanks")).replied())
+                    .isTrue();
+            transport.verify(() -> Transport.send(any(MimeMessage.class)));
+        }
+
+        InboxMessageEntity blank = new InboxMessageEntity(
+                UUID.randomUUID(), ownerId, 43L, null, "INBOX", "  ",
+                "recruiter@example.com", "user@gmail.com", "preview", "body",
+                Instant.parse("2026-07-01T10:00:00Z"), EmailCategory.OTHER, "fallback"
+        );
+        when(messageRepository.findById(blank.getId())).thenReturn(Optional.of(blank));
+        try (var transport = mockStatic(Transport.class)) {
+            emailService.reply(blank.getId(), new ReplyToEmailRequest(List.of(), "Hi"));
+            transport.verify(() -> Transport.send(any(MimeMessage.class)));
+        }
+
+        InboxMessageEntity untitled = new InboxMessageEntity(
+                UUID.randomUUID(), ownerId, 44L, null, "INBOX", null,
+                "recruiter@example.com", "user@gmail.com", "preview", "body",
+                Instant.parse("2026-07-01T10:00:00Z"), EmailCategory.OTHER, "fallback"
+        );
+        when(messageRepository.findById(untitled.getId())).thenReturn(Optional.of(untitled));
+        try (var transport = mockStatic(Transport.class)) {
+            emailService.reply(untitled.getId(), new ReplyToEmailRequest(List.of(), "Hi"));
+            transport.verify(() -> Transport.send(any(MimeMessage.class)));
+        }
+    }
+
+    @Test
+    void replyFailsWhenTransportRejectsMessage() {
+        InboxMessageEntity message = sampleMessage(EmailCategory.OTHER);
+        when(messageRepository.findById(message.getId())).thenReturn(Optional.of(message));
+        when(accountRepository.findByOwnerId(ownerId)).thenReturn(Optional.of(sampleAccount()));
+        when(mailSessionFactory.createSmtpSession(any(), any())).thenThrow(new IllegalStateException("smtp down"));
+
+        assertThatThrownBy(() -> emailService.reply(message.getId(), new ReplyToEmailRequest(List.of(), "Hi")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Failed to send reply");
     }
 
     private UpsertEmailAccountRequest accountRequest() {

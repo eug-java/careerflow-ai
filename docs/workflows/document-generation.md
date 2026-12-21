@@ -21,8 +21,9 @@ Complete Workflow
 - ai-generation-service generates the requested document.
 - Kafka event is published to document.generated.
 - document-service consumes the event.
-- Generated markdown document is stored in MinIO.
+- Generated markdown document is stored in LocalStack S3.
 - Metadata is saved to PostgreSQL.
+- Preview returns 404 when the metadata row exists but the S3 object is missing.
 
 ### Job Types
 |Job Type|Description|

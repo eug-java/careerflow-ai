@@ -4,11 +4,11 @@ import com.careerflow.common.api.GlobalExceptionHandler;
 import com.careerflow.common.security.CareerflowSecurityAutoConfiguration;
 import com.careerflow.email.dto.*;
 import com.careerflow.email.service.EmailService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -41,7 +41,7 @@ class EmailControllerTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
     @MockitoBean
     private EmailService emailService;
@@ -130,6 +130,25 @@ class EmailControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalMessages").value(3))
                 .andExpect(jsonPath("$.accountConfigured").value(true));
+    }
+
+    @Test
+    void getMessageAndConnectionTestDelegateToService() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(emailService.getMessage(id)).thenReturn(new InboxMessageResponse(
+                id, "Hello", "from@example.com", "user@gmail.com", "Preview", "Body",
+                Instant.parse("2026-07-01T10:00:00Z"), EmailCategory.OTHER, "fallback", null, false
+        ));
+        when(emailService.testConnection(any())).thenReturn(new ConnectionTestResponse(true, "ok"));
+
+        mockMvc.perform(get("/api/v1/email/messages/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subject").value("Hello"));
+        mockMvc.perform(post("/api/v1/email/account/test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(accountRequest())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
     }
 
     @Test

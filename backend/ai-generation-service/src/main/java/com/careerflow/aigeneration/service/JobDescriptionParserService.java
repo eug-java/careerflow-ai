@@ -6,7 +6,7 @@
 package com.careerflow.aigeneration.service;
 
 import com.careerflow.aigeneration.dto.ParsedJobDescriptionResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
@@ -16,11 +16,11 @@ import java.util.UUID;
 public class JobDescriptionParserService {
 
     private final UserChatClientFactory chatClientFactory;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
     public JobDescriptionParserService(
             UserChatClientFactory chatClientFactory,
-            ObjectMapper objectMapper
+            JsonMapper objectMapper
     ) {
         this.chatClientFactory = chatClientFactory;
         this.objectMapper = objectMapper;

@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: workflow-service
+  jackson:
+    use-jackson2-defaults: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5436/careerflow_workflow}
     username: ${SPRING_DATASOURCE_USERNAME:careerflow}
@@ -28,8 +30,9 @@ spring:
 camunda:
   client:
     mode: self-managed
-    zeebe:
-      grpc-address: ${ZEEBE_GRPC_ADDRESS:http://localhost:26500}
+    grpc-address: ${ZEEBE_GRPC_ADDRESS:http://localhost:26500}
+    rest-address: ${CAMUNDA_REST_ADDRESS:http://localhost:8088}
+    prefer-rest-over-grpc: false
 
 careerflow:
   internal-api-key: ${CAREERFLOW_INTERNAL_API_KEY:local-internal-key}

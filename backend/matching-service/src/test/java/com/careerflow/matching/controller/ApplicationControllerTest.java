@@ -7,11 +7,11 @@ import com.careerflow.matching.dto.ApplicationStatus;
 import com.careerflow.matching.dto.CreateApplicationRequest;
 import com.careerflow.matching.dto.UpdateApplicationRequest;
 import com.careerflow.matching.service.ApplicationService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -40,7 +40,7 @@ class ApplicationControllerTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
     @MockitoBean
     private ApplicationService service;
@@ -74,6 +74,17 @@ class ApplicationControllerTest {
                 .andExpect(jsonPath("$.status").value("APPLIED"));
 
         verify(service).update(eq(id), any(UpdateApplicationRequest.class));
+    }
+
+    @Test
+    void findByIdReturnsApplication() throws Exception {
+        UUID id = UUID.randomUUID();
+        ApplicationResponse response = response(id, UUID.randomUUID(), UUID.randomUUID(), ApplicationStatus.SAVED);
+        when(service.findById(id)).thenReturn(response);
+
+        mockMvc.perform(get("/api/v1/applications/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SAVED"));
     }
 
     @Test

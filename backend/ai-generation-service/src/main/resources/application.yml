@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: ai-generation-service
+  jackson:
+    use-jackson2-defaults: true
   autoconfigure:
     exclude:
       # Chat clients are built per-user in UserChatClientFactory; disable Boot 4 OpenAI auto-config.
@@ -13,12 +15,14 @@ spring:
       - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
       - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
       - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiDecisionAutoConfiguration
   ai:
     model:
       chat: none
       embedding: none
       image: none
       moderation: none
+      decision: none
       audio:
         speech: none
         transcription: none

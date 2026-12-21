@@ -17,16 +17,18 @@
     </modules>
 
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.release>21</maven.compiler.release>
+        <java.version>25</java.version>
+        <maven.compiler.release>25</maven.compiler.release>
+        <!-- JDK 23+ disables annotation processing unless it is requested explicitly. -->
+        <maven.compiler.proc>full</maven.compiler.proc>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <spring-ai.version>2.0.1</spring-ai.version>
-        <spring-cloud.version>2024.0.3</spring-cloud.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
+        <spring-cloud.version>2026.0.1</spring-cloud.version>
     </properties>
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.13</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
     <dependencyManagement>

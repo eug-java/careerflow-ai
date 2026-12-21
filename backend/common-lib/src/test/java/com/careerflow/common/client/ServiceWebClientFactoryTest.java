@@ -73,4 +73,18 @@ class ServiceWebClientFactoryTest {
                 .filter(ClientRequest.create(org.springframework.http.HttpMethod.GET, java.net.URI.create("http://test")).build(), exchange)
                 .block();
     }
+
+    @Test
+    void serviceAuthFilterLeavesAnonymousRequestsUnchanged() {
+        ExchangeFunction exchange = request -> {
+            assertThat(request.headers().getFirst(HttpHeaders.AUTHORIZATION)).isNull();
+            assertThat(request.headers().getFirst(InternalClientHeaders.HEADER)).isNull();
+            return Mono.empty();
+        };
+
+        factory.serviceAuthFilter()
+                .filter(ClientRequest.create(org.springframework.http.HttpMethod.GET, java.net.URI.create("http://test")).build(), exchange)
+                .block();
+        assertThat(factory.create("http://localhost:8081")).isNotNull();
+    }
 }

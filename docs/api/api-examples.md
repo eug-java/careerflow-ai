@@ -372,6 +372,8 @@ curl http://localhost:8080/api/v1/documents/$DOCUMENT_ID/content \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+If metadata exists but the S3 object is gone, the API returns **404** (`Document content not found`). This can happen after LocalStack Community is recreated. Generate the document again.
+
 ---
 
 ## Download PDF
@@ -572,12 +574,12 @@ docker exec -it careerflow-kafka /opt/kafka/bin/kafka-console-consumer.sh \
 
 ---
 
-# 10. MinIO
+# 10. LocalStack S3
 
-## Open Console
+## Health
 
 ```text
-http://localhost:9001
+http://localhost:4566/_localstack/health
 ```
 
 ## Default Bucket

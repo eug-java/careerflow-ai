@@ -1,7 +1,7 @@
 package com.careerflow.aigeneration.service;
 
 import com.careerflow.aigeneration.dto.ParsedJobDescriptionResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 
@@ -42,7 +42,7 @@ class JobDescriptionParserServiceTest {
                           ]
                         }
                         """);
-        JobDescriptionParserService service = new JobDescriptionParserService(chatClientFactory, new ObjectMapper());
+        JobDescriptionParserService service = new JobDescriptionParserService(chatClientFactory, new JsonMapper());
 
         ParsedJobDescriptionResponse response = service.parse(USER_ID, "raw job description");
 
@@ -67,7 +67,7 @@ class JobDescriptionParserServiceTest {
         when(chatClientFactory.forUser(any())).thenReturn(chatClient);
         when(chatClient.prompt().system(anyString()).user(anyString()).call().content())
                 .thenReturn("not valid json");
-        JobDescriptionParserService service = new JobDescriptionParserService(chatClientFactory, new ObjectMapper());
+        JobDescriptionParserService service = new JobDescriptionParserService(chatClientFactory, new JsonMapper());
 
         assertThatThrownBy(() -> service.parse(USER_ID, "raw job description"))
                 .isInstanceOf(IllegalStateException.class)

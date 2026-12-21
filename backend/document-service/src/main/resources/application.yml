@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: document-service
+  jackson:
+    use-jackson2-defaults: true
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/careerflow_document}

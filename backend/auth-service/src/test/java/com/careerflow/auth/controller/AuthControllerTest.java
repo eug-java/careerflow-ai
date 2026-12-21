@@ -99,6 +99,54 @@ class AuthControllerTest {
     }
 
     @Test
+    void githubOAuthShouldReturnNotFoundWhenAuthenticationReportsDisabled() {
+        when(gitHubOAuthService.isEnabled()).thenReturn(true);
+        when(gitHubOAuthService.authenticate("auth-code"))
+                .thenThrow(new IllegalStateException("GitHub OAuth is not configured"));
+
+        assertThatThrownBy(() -> authController.githubOAuth(new GitHubOAuthRequest("auth-code")))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+                    assertThat(ex.getReason()).isEqualTo("GitHub OAuth is not configured");
+                });
+    }
+
+    @Test
+    void githubOAuthShouldReturnUnauthorizedWhenGitHubRejectsCode() {
+        when(gitHubOAuthService.isEnabled()).thenReturn(true);
+        when(gitHubOAuthService.authenticate("auth-code")).thenThrow(new IllegalArgumentException("bad code"));
+
+        assertThatThrownBy(() -> authController.githubOAuth(new GitHubOAuthRequest("auth-code")))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+                    assertThat(ex.getReason()).isEqualTo("GitHub OAuth failed");
+                });
+    }
+
+    @Test
+    void registerShouldThrowTooManyRequestsWhenRateLimited() {
+        RegisterRequest request = new RegisterRequest("newuser", "password123");
+        when(userAccountService.register(request)).thenThrow(new IllegalStateException("Too many attempts"));
+
+        assertThatThrownBy(() -> authController.register(request))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                    assertThat(ex.getReason()).isEqualTo("Too many attempts");
+                });
+    }
+
+    @Test
+    void loginShouldThrowTooManyRequestsWhenRateLimited() {
+        when(userAccountService.authenticate("demo", "demo")).thenThrow(new IllegalStateException("Too many attempts"));
+
+        assertThatThrownBy(() -> authController.login(new LoginRequest("demo", "demo")))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                    assertThat(ex.getReason()).isEqualTo("Too many attempts");
+                });
+    }
+
+    @Test
     void registerShouldThrowConflictWhenUsernameExists() {
         RegisterRequest request = new RegisterRequest("demo", "password123");
         when(userAccountService.register(request)).thenThrow(new UsernameAlreadyExistsException("Username already taken"));

@@ -1,6 +1,6 @@
 # CareerFlow AI — Web App
 
-React 19 + TypeScript + Vite + Tailwind. Talks to the API through the gateway at `VITE_API_BASE_URL` (default `http://localhost:8080`).
+React 19 + TypeScript + Vite 8 + Tailwind. The Docker build and CI use Node.js 24. The app talks to the API through the gateway at `VITE_API_BASE_URL` (default `http://localhost:8080`). The production build type-checks with TypeScript 7; ESLint still uses the TypeScript 6 package required by `typescript-eslint`.
 
 ## Scripts
 

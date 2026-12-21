@@ -1,5 +1,7 @@
 # CareerFlow AI - System Design
 
+The current Java 25 / Spring Boot 4 stack, the previous versions, and the migration fixes are recorded in [stack-migration.md](stack-migration.md).
+
 ## 1. Problem
 
 CareerFlow AI is an AI-powered job application automation platform.
@@ -102,7 +104,7 @@ JWT                         Workflow Service
                          +--------+--------+
                          |                 |
                          v                 v
-                    PostgreSQL           MinIO
+                    PostgreSQL           LocalStack S3
 
 Matching Service (8083) — profile/job match scores
 
@@ -188,11 +190,11 @@ Responsible for:
 
 - Consuming generated document events
 - Saving metadata to PostgreSQL
-- Saving markdown content to MinIO
+- Saving markdown content to LocalStack S3
 - Returning document content
 - Exporting PDF
 - Exporting DOCX
-- Deleting documents from PostgreSQL and MinIO
+- Deleting documents from PostgreSQL and LocalStack S3
 
 ## matching-service
 
@@ -227,7 +229,7 @@ See [docs/email/email-integration.md](../email/email-integration.md).
 8. ai-generation-service returns generated markdown
 9. publish-document-event worker publishes Kafka event
 10. document-service consumes event
-11. document-service saves content to MinIO
+11. document-service saves content to LocalStack S3
 12. document-service saves metadata to PostgreSQL
 13. workflow-service marks status COMPLETED
 14. frontend receives WebSocket status update
@@ -256,9 +258,9 @@ Benefits:
 - Event-driven architecture
 - Retry/replay potential
 - Better resilience if document-service is temporarily unavailable
-# 9. Why MinIO
+# 9. Why LocalStack S3
 
-Generated documents are stored in MinIO because document content is object-like data.
+Generated documents are stored in LocalStack S3 because document content is object-like data. document-service talks to that bucket through the MinIO Java client and the S3 API. A missing object (`NoSuchKey` or `NoSuchBucket`) is returned as HTTP 404.
 
 Benefits:
 
@@ -266,6 +268,9 @@ Benefits:
 - Better fit for generated files than relational columns
 - Easy future migration to AWS S3
 - Metadata remains in PostgreSQL
+
+LocalStack Community does not keep S3 objects after the container is recreated. PostgreSQL metadata can remain, so the document must be generated again.
+
 # 10. Why API Gateway
 
 The frontend talks only to API Gateway.
@@ -338,7 +343,7 @@ Used for:
 - Document metadata
 - Auth refresh tokens
 - Email accounts and inbox cache
-### MinIO
+### LocalStack S3
 
 Used for:
 

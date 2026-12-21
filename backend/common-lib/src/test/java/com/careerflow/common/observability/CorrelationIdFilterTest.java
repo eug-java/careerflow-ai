@@ -41,4 +41,17 @@ class CorrelationIdFilterTest {
 
         assertThat(response.getHeader(CorrelationIdFilter.HEADER)).isEqualTo("corr-123");
     }
+
+    @Test
+    void generatesCorrelationIdWhenHeaderIsBlank() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/test");
+        request.addHeader(CorrelationIdFilter.HEADER, "  ");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (req, res) -> {
+            assertThat(MDC.get(CorrelationIdFilter.MDC_KEY)).isNotBlank();
+        });
+
+        assertThat(response.getHeader(CorrelationIdFilter.HEADER)).isNotEqualTo("  ");
+    }
 }

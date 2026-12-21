@@ -22,6 +22,12 @@ class EmailClassifierTest {
     }
 
     @Test
+    void classifiesNullSubjectAndBodyAsOther() {
+        var result = classifier.classify(null, null);
+        assertThat(result.category()).isEqualTo(EmailCategory.OTHER);
+    }
+
+    @Test
     void classifiesVacancyEmail() {
         var result = classifier.classify("New vacancy", "We are hiring a senior engineer");
         assertThat(result.category()).isEqualTo(EmailCategory.VACANCY);

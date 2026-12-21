@@ -37,5 +37,17 @@ class EmailAccountEntityTest {
         assertThat(entity.isUseSsl()).isFalse();
         assertThat(entity.getEncryptedPassword()).isEqualTo("new-encrypted");
         assertThat(entity.getUpdatedAt()).isNotNull();
+        assertThat(entity.getId()).isNotNull();
+        assertThat(entity.getOwnerId()).isNotNull();
+        assertThat(entity.getImapPort()).isEqualTo(993);
+        assertThat(entity.getSmtpHost()).isEqualTo("smtp.office365.com");
+        assertThat(entity.getSmtpPort()).isEqualTo(587);
+    }
+
+    @Test
+    void jpaConstructorIsAvailable() throws Exception {
+        var constructor = EmailAccountEntity.class.getDeclaredConstructor();
+        constructor.setAccessible(true);
+        assertThat(constructor.newInstance()).isNotNull();
     }
 }

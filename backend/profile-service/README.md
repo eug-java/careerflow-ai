@@ -14,7 +14,7 @@ other services such as matching and AI generation.
 
 ## Tech Stack
 
--   Java 21\
+-   Java 25\
 -   Spring Boot\
 -   Spring Data JPA\
 -   PostgreSQL\
@@ -104,7 +104,7 @@ Profile Service - это микросервис системы CareerFlow AI, о
 
 ## Tech Stack
 
-- Java 21
+- Java 25
 - Spring Boot
 - Spring Data JPA
 - PostgreSQL

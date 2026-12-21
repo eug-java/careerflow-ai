@@ -3,16 +3,16 @@
 
 ## Requirements
 
-- Java 21
+- Java 25
 - Maven 3.9+
 - Docker (required for Testcontainers integration tests and local infra)
-- Node.js 22+
+- Node.js 24+
 - npm
-- OpenAI API key (save per user in **AI Settings**, or optional platform fallback via `OPENAI_API_KEY`)
+- OpenAI API key is optional. Without a saved key or `OPENAI_API_KEY`, generation uses the template fallback and `ai-generation-service` still starts.
 
 ## Quick Start
 
-**Portfolio / full demo (recommended):** one Docker command — UI, gateway, all microservices, Kafka, MinIO, Zeebe, observability:
+**Portfolio / full demo (recommended):** one Docker command — UI, gateway, all microservices, Kafka, LocalStack S3, Camunda 8.10, observability:
 
 ```bash
 make up
@@ -20,6 +20,8 @@ make up
 ```
 
 `make up` creates `.env` from `.env.example` if missing. Compose also supplies dev defaults when `.env` is absent.
+
+After containers start, `workflow-service` can take about a minute to become healthy: Camunda must accept connections, and BPMN deployment retries until the broker is ready. Local compose disables Camunda 8.10 authorizations (`CAMUNDA_SECURITY_AUTHORIZATIONS_ENABLED=false`) so the unprotected demo client can deploy BPMN.
 
 **Local JVM development** (services on host, infra in Docker):
 
@@ -49,6 +51,8 @@ Each user saves their OpenAI API key in the app under **Settings → AI Settings
 
 ## Infrastructure Ports
 
+Host Postgres ports apply to **`make infra-up`** (`docker-compose.yml`) and local JVM dev. The full Docker stack (`make up` / `compose.yaml`) keeps databases on the internal network only so ports **5432–5439** are not bound on the host.
+
 | Service | Port |
 |---------|------|
 | profile-postgres | 5432 |
@@ -61,7 +65,8 @@ Each user saves their OpenAI API key in the app under **Settings → AI Settings
 | ai-generation-postgres | 5439 |
 | Kafka | 9092 |
 | LocalStack (S3) | 4566 |
-| Zeebe | 26500 |
+| Camunda gateway | 26500 |
+| Camunda REST | 8088 |
 | Prometheus | 9090 |
 | Grafana | 3001 |
 
@@ -85,10 +90,11 @@ See also: [Email integration](../email/email-integration.md), [Dashboard & UI](.
 ## Testing
 
 ```bash
+make down                    # stop the full stack first; gateway unit tests use host port 8080
 make backend-verify          # unit + integration + JaCoCo
 make frontend-test           # Vitest
 cd frontend/web-app && npm run test:e2e   # Playwright (optional)
-make docker-build            # verify Dockerfiles
+make docker-build            # verify Dockerfiles; frontend context is frontend/web-app
 ```
 
 Integration tests (Failsafe, `mvn verify`):
@@ -137,6 +143,16 @@ ws://localhost:8080/ws/workflows/status?processInstanceKey=123&token=ACCESS_TOKE
 
 ## Troubleshooting
 
+### `Bind for 0.0.0.0:5437 failed: port is already allocated`
+
+Another stack is using the DB ports (often a previous `make infra-up` or half-finished `make up`). Stop everything and retry:
+
+```bash
+make up-fresh
+```
+
+Or manually: `make down && make infra-down`, then `make up`.
+
 ### CORS error
 
 Check gateway CORS config and ensure OPTIONS is permitted.
@@ -152,6 +168,12 @@ docker exec -it careerflow-kafka /opt/kafka/bin/kafka-topics.sh \
 ### Document object missing in S3
 
 Ensure `careerflow-localstack` is healthy (`curl -sf http://localhost:4566/_localstack/health`). Bucket `careerflow-documents` is created on first write by document-service.
+
+LocalStack Community does not persist S3 objects across container recreation, even when a volume is mounted. PostgreSQL document metadata survives `make down`, so a preview for an old row returns **404** with `Document content not found`. Generate the document again.
+
+### Workflow stays down after `make up`
+
+`make up` returns when containers have started. `workflow-service` waits for Camunda and retries BPMN deployment. Check `curl -sf http://localhost:8086/actuator/health` and `docker logs careerflow-workflow-service`. Local Camunda must keep `CAMUNDA_SECURITY_AUTHORIZATIONS_ENABLED=false`; otherwise deploy fails with `PERMISSION_DENIED`.
 
 ### AI generation fails
 

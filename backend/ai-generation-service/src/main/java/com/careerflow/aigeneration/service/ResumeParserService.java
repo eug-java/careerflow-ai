@@ -1,7 +1,7 @@
 package com.careerflow.aigeneration.service;
 
 import com.careerflow.aigeneration.dto.ParsedResumeResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
@@ -11,9 +11,9 @@ import java.util.UUID;
 public class ResumeParserService {
 
     private final UserChatClientFactory chatClientFactory;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
-    public ResumeParserService(UserChatClientFactory chatClientFactory, ObjectMapper objectMapper) {
+    public ResumeParserService(UserChatClientFactory chatClientFactory, JsonMapper objectMapper) {
         this.chatClientFactory = chatClientFactory;
         this.objectMapper = objectMapper;
     }

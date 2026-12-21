@@ -6,7 +6,7 @@ CareerFlow AI is an AI-powered job application automation platform.
 
 It allows a user to create profiles, add job descriptions, parse raw job descriptions with AI, generate tailored resumes and cover letters, preview the generated documents, and download them as PDF or DOCX.
 
-The system is built as a Java 21 microservice architecture with Spring Boot, Spring Cloud Gateway, Camunda 8, Kafka, PostgreSQL, MinIO, Spring AI, OpenAI, and React.
+The system is built as a Java 25 microservice architecture with Spring Boot 4, Spring Cloud Gateway, Camunda 8.10, Kafka, PostgreSQL, LocalStack S3, Spring AI, OpenAI, and React.
 
 ## 2. 2-Minute Architecture Explanation
 
@@ -21,7 +21,7 @@ The backend is split into several services:
 - job-service manages job descriptions.
 - ai-generation-service uses Spring AI and OpenAI to generate resumes, cover letters, and parse raw job descriptions.
 - workflow-service orchestrates document generation using Camunda 8.
-- document-service stores generated documents in MinIO and metadata in PostgreSQL.
+- document-service stores generated documents in LocalStack S3 and metadata in PostgreSQL.
 
 For async communication, workflow-service publishes a Kafka event after the document content is generated. document-service consumes the event and stores the document.
 
@@ -90,7 +90,7 @@ This means document-service can process the generated document asynchronously.
 
 document-service consumes the Kafka event.
 
-It stores metadata in PostgreSQL and markdown content in MinIO.
+It stores metadata in PostgreSQL and markdown content in LocalStack S3.
 
 ### Step 9 - Frontend Status
 
@@ -143,11 +143,11 @@ Kafka decouples document generation from document persistence.
 
 If document-service is down temporarily, the event can still be consumed later.
 
-### Why MinIO?
+### Why LocalStack S3?
 
 Generated documents are file-like objects.
 
-MinIO is S3-compatible, so the project can later move to AWS S3 with minimal changes.
+LocalStack provides an S3-compatible API for the one-command Docker demo, and document-service uses the MinIO Java client against that API. The same client can later point at AWS S3. LocalStack Community does not persist those objects across container recreation; missing content is returned as 404, and the document can be generated again.
 
 ### Why API Gateway?
 
@@ -236,7 +236,7 @@ Currently the gateway validates JWT tokens. In production I would add user regis
 
 ### Q: How would you scale this system?
 
-I would scale stateless services horizontally, use Kafka consumer groups for document-service, move workflow status to Redis/PostgreSQL, use S3 instead of local MinIO, and deploy to Kubernetes.
+I would scale stateless services horizontally, use Kafka consumer groups for document-service, move workflow status to Redis/PostgreSQL, use AWS S3 instead of local LocalStack, and deploy to Kubernetes.
 
 ### Q: How do you monitor the system?
 
@@ -262,7 +262,7 @@ The goal was to create an AI-powered platform that automates resume and cover le
 
 ### Action
 
-I designed a microservice architecture with Spring Boot, Camunda 8, Kafka, PostgreSQL, MinIO, Spring AI, and React.
+I designed a microservice architecture with Spring Boot, Camunda 8, Kafka, PostgreSQL, LocalStack S3, Spring AI, and React.
 
 I added JWT authentication, a reactive API gateway, AI parsing, workflow orchestration, Kafka-based document persistence, WebSocket status updates, and PDF/DOCX export.
 
@@ -272,10 +272,10 @@ The result is a production-style fullstack platform that demonstrates distribute
 
 ## 8. Best Short Resume Bullet
 
-Built CareerFlow AI, a Java 21 microservice platform that uses Spring Boot, Camunda 8, Kafka, Spring AI, PostgreSQL, MinIO, and React to generate tailored resumes and cover letters with async workflow orchestration and real-time status tracking.
+Built CareerFlow AI, a Java 25 microservice platform that uses Spring Boot 4, Camunda 8.10, Kafka, Spring AI, PostgreSQL, LocalStack S3, and React to generate tailored resumes and cover letters with async workflow orchestration and real-time status tracking.
 
 ## 9. Best LinkedIn Description
 
-CareerFlow AI is a production-style AI job application automation platform built with Java 21, Spring Boot, Spring Cloud Gateway, Camunda 8, Kafka, PostgreSQL, MinIO, Spring AI, OpenAI, and React.
+CareerFlow AI is a production-style AI job application automation platform built with Java 25, Spring Boot 4, Spring Cloud Gateway, Camunda 8.10, Kafka, PostgreSQL, LocalStack S3, Spring AI, OpenAI, and React.
 
 It supports profile and job management, AI-powered job parsing, resume and cover letter generation, Kafka-based async document storage, JWT authentication, WebSocket workflow status updates, and PDF/DOCX exports.

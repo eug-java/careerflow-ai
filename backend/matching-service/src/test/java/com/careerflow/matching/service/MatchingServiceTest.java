@@ -117,6 +117,44 @@ class MatchingServiceTest {
     }
 
     @Test
+    void calculateSkipsOwnerAssignmentForInternalCalls() throws Exception {
+        TestAuthSupport.clear();
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        "internal",
+                        null,
+                        java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_INTERNAL"))
+                )
+        );
+        UUID profileId = UUID.randomUUID();
+        UUID jobId = UUID.randomUUID();
+        ProfileResponse profile = new ProfileResponse(
+                profileId, "Jane", "Developer", "jane@example.com", null,
+                "Austin, TX", "CITY", null, List.of(), List.of()
+        );
+        JobResponse job = new JobResponse(jobId, "Java Developer", "Company", "Austin, TX", "FULL_TIME", null, null, "USD", false, "Description", List.of());
+        MatchingScoreCalculator.MatchScore score = new MatchingScoreCalculator.MatchScore(
+                new BigDecimal("88.50"), new BigDecimal("90.00"), new BigDecimal("100"),
+                new BigDecimal("70.00"), new BigDecimal("55"), "Good match"
+        );
+        when(profileClient.getProfile(profileId)).thenReturn(profile);
+        when(jobClient.getJob(jobId)).thenReturn(job);
+        when(scoreCalculator.calculate(profile, job)).thenReturn(score);
+        when(repository.save(any(JobMatchResult.class))).thenAnswer(invocation -> {
+            JobMatchResult result = invocation.getArgument(0);
+            setField(result, "id", UUID.randomUUID());
+            setField(result, "createdAt", Instant.parse("2026-05-23T12:00:00Z"));
+            return result;
+        });
+
+        service.calculate(new CreateMatchRequest(profileId, jobId));
+
+        ArgumentCaptor<JobMatchResult> captor = ArgumentCaptor.forClass(JobMatchResult.class);
+        verify(repository).save(captor.capture());
+        assertThat(captor.getValue().getOwnerId()).isNull();
+    }
+
+    @Test
     void findByIdReturnsExistingMatch() throws Exception {
         UUID id = UUID.randomUUID();
         JobMatchResult result = result(id, UUID.randomUUID(), UUID.randomUUID());

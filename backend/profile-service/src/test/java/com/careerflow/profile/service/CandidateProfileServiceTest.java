@@ -184,6 +184,10 @@ class CandidateProfileServiceTest {
         service.delete(profile.getId());
 
         verify(repository).delete(profile);
+
+        profile.setOwnerId(null);
+        service.delete(profile.getId());
+        verify(repository, org.mockito.Mockito.times(2)).delete(profile);
     }
 
     private static CreateCandidateProfileRequest fullRequest() {

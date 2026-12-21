@@ -124,4 +124,17 @@ class UserAccountServiceTest {
         assertThat(captor.getValue().getUserId())
                 .isEqualTo(UUID.fromString("00000000-0000-0000-0000-000000000001"));
     }
+
+    @Test
+    void seedDefaultUsersIfMissingSkipsExistingAdminInProd() {
+        UserAccountService prodService = new UserAccountService(
+                userAccountRepository,
+                new MockEnvironment().withProperty("spring.profiles.active", "prod")
+        );
+        when(userAccountRepository.existsByUsername("admin")).thenReturn(true);
+
+        prodService.seedDefaultUsersIfMissing();
+
+        verify(userAccountRepository, never()).save(any());
+    }
 }

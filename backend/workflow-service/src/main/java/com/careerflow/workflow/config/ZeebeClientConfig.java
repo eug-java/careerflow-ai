@@ -1,24 +1,24 @@
 package com.careerflow.workflow.config;
 
-import io.camunda.zeebe.client.ZeebeClient;
-import io.camunda.zeebe.client.ZeebeClientBuilder;
+import io.camunda.client.CamundaClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.net.URI;
+
 @Configuration
 public class ZeebeClientConfig {
 
-    @Bean
-    public ZeebeClient zeebeClient(
-            @Value("${camunda.client.zeebe.grpc-address}") String grpcAddress,
-            @Value("${camunda.client.zeebe.use-plaintext:true}") boolean usePlaintext
+    @Bean(destroyMethod = "close")
+    public CamundaClient camundaClient(
+            @Value("${camunda.client.grpc-address}") String grpcAddress,
+            @Value("${camunda.client.rest-address}") String restAddress
     ) {
-        ZeebeClientBuilder builder = ZeebeClient.newClientBuilder()
-                .gatewayAddress(grpcAddress.replace("http://", "").replace("https://", ""));
-        if (usePlaintext) {
-            builder.usePlaintext();
-        }
-        return builder.build();
+        return CamundaClient.newClientBuilder()
+                .grpcAddress(URI.create(grpcAddress))
+                .restAddress(URI.create(restAddress))
+                .preferRestOverGrpc(false)
+                .build();
     }
 }

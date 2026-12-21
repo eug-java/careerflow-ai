@@ -5,7 +5,9 @@
 
 package com.careerflow.document.service;
 
+import com.careerflow.common.api.ResourceNotFoundException;
 import io.minio.*;
+import io.minio.errors.ErrorResponseException;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -72,6 +74,12 @@ public class DocumentStorageService {
                         .build()
         )) {
             return new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (ErrorResponseException e) {
+            String code = e.errorResponse().code();
+            if ("NoSuchKey".equals(code) || "NoSuchBucket".equals(code)) {
+                throw new ResourceNotFoundException("Document content not found: " + storageKey);
+            }
+            throw new IllegalStateException("Failed to download document from MinIO", e);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to download document from MinIO", e);
         }

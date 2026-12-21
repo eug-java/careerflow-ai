@@ -10,7 +10,7 @@ import com.careerflow.workflow.client.GenerateContentResponse;
 import com.careerflow.common.event.DocumentGeneratedEvent;
 import com.careerflow.workflow.event.DocumentGeneratedEventPublisher;
 import com.careerflow.workflow.service.WorkflowStatusService;
-import io.camunda.zeebe.client.ZeebeClient;
+import io.camunda.client.CamundaClient;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,18 +26,18 @@ public class ManualZeebeWorkers {
 
     private static final Logger log = LoggerFactory.getLogger(ManualZeebeWorkers.class);
 
-    private final ZeebeClient zeebeClient;
+    private final CamundaClient camundaClient;
     private final DocumentGeneratedEventPublisher eventPublisher;
     private final WorkflowStatusService workflowStatusService;
     private final AiGenerationClient aiGenerationClient;
 
     public ManualZeebeWorkers(
-            ZeebeClient zeebeClient,
+            CamundaClient camundaClient,
             DocumentGeneratedEventPublisher eventPublisher,
             WorkflowStatusService workflowStatusService,
             AiGenerationClient aiGenerationClient
     ) {
-        this.zeebeClient = zeebeClient;
+        this.camundaClient = camundaClient;
         this.eventPublisher = eventPublisher;
         this.workflowStatusService = workflowStatusService;
         this.aiGenerationClient = aiGenerationClient;
@@ -45,7 +45,7 @@ public class ManualZeebeWorkers {
 
     @PostConstruct
     public void startWorkers() {
-        zeebeClient.newWorker()
+        camundaClient.newWorker()
                 .jobType("generate-document")
                 .handler((client, job) -> {
                     try {
@@ -103,7 +103,7 @@ public class ManualZeebeWorkers {
                 .name("generate-document-worker")
                 .open();
 
-        zeebeClient.newWorker()
+        camundaClient.newWorker()
                 .jobType("publish-document-event")
                 .handler((client, job) -> {
                     try {

@@ -22,7 +22,7 @@ Main capabilities:
 - Generate tailored resumes and cover letters
 - Orchestrate document generation with Camunda 8
 - Publish document events through Kafka
-- Store generated documents in MinIO
+- Store generated documents in LocalStack S3
 - Preview documents in the UI
 - Download documents as PDF or DOCX
 - Track workflow status with WebSocket and polling fallback
@@ -34,15 +34,15 @@ Main capabilities:
 
 ### Backend
 
-- Java 21
-- Spring Boot
+- Java 25
+- Spring Boot 4.2.1
 - Spring Cloud Gateway
 - Spring Security
 - Spring AI
-- Camunda 8
+- Camunda 8.10
 - Kafka
 - PostgreSQL
-- MinIO
+- LocalStack S3
 - Micrometer / Prometheus ready
 - Maven
 
@@ -84,7 +84,7 @@ Document Service
       +------------+
       |            |
       v            v
-PostgreSQL       MinIO
+PostgreSQL       LocalStack S3
 
 ```
 # Main Workflow
@@ -98,7 +98,7 @@ Workflow Service starts Camunda process
 AI Generation Service creates content
 Workflow Service publishes Kafka event
 Document Service stores document metadata in PostgreSQL
-Document Service stores document content in MinIO
+Document Service stores document content in LocalStack S3
 Frontend shows status and document preview
 User downloads PDF or DOCX
 ```
@@ -113,11 +113,12 @@ User downloads PDF or DOCX
 |job-service	|8082|	Job descriptions|
 |matching-service	|8083|	Job/profile matching|
 |ai-generation-service	|8084|	AI generation and parsing|
-|document-service	|8085|	Documents, MinIO, PDF/DOCX export|
+|document-service	|8085|	Documents, LocalStack S3, PDF/DOCX export|
 |workflow-service	|8086|	Camunda workflow orchestration|
 |email-service	|8087|	IMAP/SMTP recruiter email integration|
 |Kafka	|9092|	Event streaming|
-|MinIO Console	|9001|	Object storage UI|
+|LocalStack S3	|4566|	S3-compatible document storage|
+|Camunda	|8088|	Engine REST API (host mapping)|
 |Prometheus	|9090|	Metrics|
 |Grafana	|3001|	Dashboards|
 
@@ -125,18 +126,20 @@ User downloads PDF or DOCX
 
 # Running the Project
 ## Requirements
-- Java 21
+- Java 25
 - Maven 3.9+
 - Docker
-- Node.js 22+
+- Node.js 24+
 
 ## Quick start (portfolio / reviewers)
 
-One command — full stack (Postgres ×8, Kafka, MinIO, Zeebe, 9 backend services, frontend, Prometheus, Grafana, Jaeger):
+One command — full stack (Postgres ×8, Kafka, LocalStack S3, Camunda 8.10, 9 backend services, frontend, Prometheus, Grafana, Jaeger):
 
 ```bash
 make up
 # first run: image build can take several minutes
+# workflow-service can take about a minute after containers start while Camunda becomes ready and BPMN deploys
+# if a host port is already in use (e.g. 5437): make up-fresh
 ```
 
 | URL | What |
@@ -145,7 +148,12 @@ make up
 | http://localhost:8080 | API gateway |
 | http://localhost:8080/swagger-ui.html | Aggregated API docs |
 
-**Works out of the box:** profiles, jobs, matching, application tracker, Camunda workflows, document pipeline (Kafka → document-service → MinIO), PDF/DOCX export, dashboard — using **template fallback** when no OpenAI key is configured.
+**Works out of the box:** profiles, jobs, matching, application tracker, Camunda workflows, document pipeline (Kafka → document-service → LocalStack S3), PDF/DOCX export, dashboard — using **template fallback** when no OpenAI key is configured. `ai-generation-service` starts without `OPENAI_API_KEY`.
+
+Local demo notes:
+
+- Compose sets `CAMUNDA_SECURITY_AUTHORIZATIONS_ENABLED=false` because Camunda 8.10 enables authorizations by default and the local unprotected client has no granted permissions.
+- LocalStack Community keeps S3 objects only for the lifetime of that container. After `make down` and a new `make up`, PostgreSQL still has document metadata, but missing object content returns **404**. Generate the document again.
 
 **Optional (not required for demo):**
 
@@ -163,13 +171,13 @@ make infra-up
 docker compose -f docker-compose.yml up -d
 ```
 
-Infrastructure includes PostgreSQL (profile `:5432`, job `:5433`, matching `:5434`, document `:5435`, workflow `:5436`, auth `:5437`, email `:5438`, ai `:5439`), Kafka, MinIO, Zeebe, Prometheus, and Grafana.
+Infrastructure includes PostgreSQL (profile `:5432`, job `:5433`, matching `:5434`, document `:5435`, workflow `:5436`, auth `:5437`, email `:5438`, ai `:5439`), Kafka, LocalStack S3, Camunda 8.10, Prometheus, and Grafana.
 
 ### Full stack in Docker (one command)
 
 Same as [Quick start (portfolio / reviewers)](#quick-start-portfolio--reviewers): `make up` or `docker compose up -d --build` (no `.env` required for local demo defaults).
 
-This builds and starts all 9 backend services, frontend, Postgres, Kafka, MinIO, Zeebe, Prometheus, and Grafana.
+This builds and starts all 9 backend services, frontend, Postgres, Kafka, LocalStack S3, Camunda 8.10, Prometheus, and Grafana.
 
 | URL | Service |
 |-----|---------|
@@ -223,7 +231,7 @@ demo / demo
 
 ## Test Coverage
 
-Backend uses [JaCoCo](https://www.jacoco.org/) during `mvn verify`. Each module must maintain at least **50% line coverage** (excluding Spring Boot application entrypoints). Module-level details, exclusions, and test counts: [docs/testing/coverage.md](docs/testing/coverage.md).
+Backend uses [JaCoCo](https://www.jacoco.org/) during `mvn verify`. Each module must maintain at least **95% line coverage** (excluding Spring Boot application entrypoints). Current unit-test measurement is **100% line and branch coverage** on that same scope. Module-level details, exclusions, and test counts: [docs/testing/coverage.md](docs/testing/coverage.md).
 
 ```bash
 make backend-verify
@@ -269,7 +277,7 @@ CI runs backend verify, frontend lint/test/build, Playwright E2E (UI + full-stac
 | `make up` | Build and start full stack |
 | `make down` | Stop full stack |
 | `make infra-up` | Start infrastructure containers |
-| `make backend-verify` | Backend tests + JaCoCo |
+| `make backend-verify` | Backend tests + JaCoCo (stop the full stack first; gateway tests use host port 8080) |
 | `make frontend-test` | Frontend Vitest suite |
 | `make frontend-build` | Lint + production build |
 | `make docker-build` | Build core Docker images |
@@ -426,6 +434,7 @@ Swagger UI is available at:
 | Email integration | [docs/email/email-integration.md](docs/email/email-integration.md) |
 | API examples | [docs/api/api-examples.md](docs/api/api-examples.md) |
 | System overview | [docs/architecture/system-overview.md](docs/architecture/system-overview.md) |
+| Stack migration | [docs/architecture/stack-migration.md](docs/architecture/stack-migration.md) |
 
 This project was built to demonstrate:
 
